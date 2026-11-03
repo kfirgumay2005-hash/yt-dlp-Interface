@@ -14,7 +14,7 @@ opening the pull request.
 ## manifest.json
 
 - [x] `id`: `ytdlpinterface` — lowercase, letters/digits/dashes, doesn't contain "obsidian", doesn't end with "plugin", and no other community plugin uses it (checked against `community-plugins.json`).
-- [x] `name`: `yt-dlp interface` — no "Obsidian" in the name.
+- [x] `name`: `yt-dlp Interface` — no "Obsidian" in the name.
 - [x] `description`: under 250 characters, ends with a period, doesn't start with "This plugin", no "Obsidian".
 - [x] `author`: KfirG; `authorUrl`: https://github.com/kfirgumay2005-hash
 - [x] `isDesktopOnly: true` (uses Node and Electron APIs: child processes, file system).
@@ -50,9 +50,9 @@ opening the pull request.
    ```json
    {
      "id": "ytdlpinterface",
-     "name": "yt-dlp interface",
+     "name": "yt-dlp Interface",
      "author": "KfirG",
-     "description": "Download video and audio from YouTube and many other sites with yt-dlp, right from your notes.",
+     "description": "Download video and audio from YouTube and many other sites with yt-dlp",
      "repo": "kfirgumay2005-hash/yt-dlp-Interface"
    }
    ```
