@@ -9,7 +9,7 @@ opening the pull request.
 - [x] `README.md` explains what the plugin does, how to use it, and discloses network use.
 - [x] `LICENSE` (MIT, © KfirG).
 - [x] `manifest.json` in the repo root.
-- [ ] At least one screenshot in `docs/screenshots/` and referenced in the README (placeholders are there).
+- [x] At least one screenshot in `docs/screenshots/` and referenced in the README (`settings.png`; more placeholders are there).
 
 ## manifest.json
 
@@ -52,7 +52,7 @@ opening the pull request.
      "id": "ytdlpinterface",
      "name": "yt-dlp Interface",
      "author": "KfirG",
-     "description": "Download video and audio from YouTube and many other sites with yt-dlp",
+     "description": "Download video and audio from YouTube and many other sites with yt-dlp.",
      "repo": "kfirgumay2005-hash/yt-dlp-Interface"
    }
    ```

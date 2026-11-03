@@ -1,13 +1,14 @@
-# yt-dlp interface
+# yt-dlp Interface
 
 Download video and audio from YouTube and hundreds of other sites with [yt-dlp](https://github.com/yt-dlp/yt-dlp), right from your notes: paste a link or right-click one, pick a preset (MP4, MP3, WAV, a clip, a GIF…), and the file lands in your vault — embedded in the note if you like.
 
 > Desktop only. Made and tested first on Windows 10/11; macOS and Linux are supported where the tools are.
 
-<!-- Screenshots -->
+![Settings: tools, with search and categories](docs/screenshots/settings.png)
+
+<!-- More screenshots -->
 <!-- ![The yt-dlp interface panel](docs/screenshots/panel.png) -->
 <!-- ![Right-click a link](docs/screenshots/context-menu.png) -->
-<!-- ![Settings with search](docs/screenshots/settings.png) -->
 <!-- ![In-note player](docs/screenshots/player.png) -->
 <!-- ![Hosts manager](docs/screenshots/hosts.png) -->
 
