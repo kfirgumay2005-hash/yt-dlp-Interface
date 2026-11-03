@@ -1,5 +1,5 @@
 import { DEFAULT_VIDEO_SITES } from "../../core/urls.ts";
-import { dropdown, textArea, toggle } from "../controls.ts";
+import { dropdown, number, textArea, toggle } from "../controls.ts";
 import type { SettingDef } from "../registry.ts";
 
 export const interfaceSettings: SettingDef[] = [
@@ -31,6 +31,14 @@ export const interfaceSettings: SettingDef[] = [
 		name: "Status bar",
 		desc: "Show the current download's progress in the status bar. Click it to open the queue; right-click to cancel. Takes effect after reloading the plugin.",
 		keywords: ["status bar", "progress", "bottom", "indicator"],
+	}),
+	number("searchResults", {
+		category: "interface",
+		name: "Search results per page",
+		desc: "How many YouTube results the Search tab loads at a time (Load more gets the next page).",
+		keywords: ["search", "results", "youtube", "page", "count"],
+		min: 5,
+		max: 50,
 	}),
 	toggle("quietDoneNotices", {
 		category: "interface",

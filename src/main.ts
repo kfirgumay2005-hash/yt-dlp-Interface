@@ -11,6 +11,11 @@ import { NoteIntegration } from "./download/noteIntegration.ts";
 import { gifPostProcessor, subtitlePostProcessor } from "./download/postprocess.ts";
 import { registerNoteCommands } from "./noteCommands.ts";
 import { registerMenus } from "./ui/menus.ts";
+import { LibraryService } from "./download/libraryService.ts";
+import { registerFillTitles } from "./fillTitlesCommand.ts";
+import { SearchTab } from "./ui/view/searchTab.ts";
+import { LibraryTab } from "./ui/view/libraryTab.ts";
+import { registerSeriesMode } from "./ui/view/series.ts";
 import { OptionsModal } from "./ui/optionsModal.ts";
 import { DownloadService } from "./download/service.ts";
 import type { CategoryId } from "./settings/categories.ts";
@@ -47,9 +52,12 @@ function registerCoreTabs(): void {
 	if (tabsRegistered) return;
 	tabsRegistered = true;
 	registerTab("download", (p, v) => new DownloadTab(p, v));
+	registerTab("search", (p) => new SearchTab(p));
 	registerTab("queue", (p, v) => new QueueTab(p, v));
+	registerTab("library", (p) => new LibraryTab(p));
 	registerTab("log", (p) => new LogTab(p));
 	registerUpdateBanner();
+	registerSeriesMode();
 }
 
 export default class YtDlpPlugin extends Plugin {
@@ -63,6 +71,7 @@ export default class YtDlpPlugin extends Plugin {
 	status!: DownloadStatus;
 	panelForm!: PanelForm;
 	notes!: NoteIntegration;
+	library!: LibraryService;
 	private firstRunStarted = false;
 
 	/** Absolute path of this plugin's folder. */
@@ -99,6 +108,8 @@ export default class YtDlpPlugin extends Plugin {
 		this.downloads = new DownloadService(this);
 		this.panelForm = defaultForm(this);
 		this.notes = new NoteIntegration(this);
+		this.library = new LibraryService(this);
+		this.downloads.onDone.push((job) => this.library.record(job));
 		this.downloads.onDone.push((job) => this.notes.afterDownload(job));
 		this.downloads.engine.postProcessors.push(subtitlePostProcessor(this), gifPostProcessor(this));
 		this.tutorials = new TutorialEngine(this, ALL_TUTORIALS);
@@ -112,6 +123,7 @@ export default class YtDlpPlugin extends Plugin {
 		registerCommands(this);
 		registerNoteCommands(this);
 		registerMenus(this);
+		registerFillTitles(this);
 
 		this.app.workspace.onLayoutReady(() => void this.afterLayoutReady());
 	}
@@ -210,6 +222,13 @@ export default class YtDlpPlugin extends Plugin {
 		const view = leaf.view instanceof YtDlpView ? leaf.view : null;
 		if (view && tab) view.show(tab);
 		return view;
+	}
+
+	/** Re-render the open panel's current tab (after its state changed from outside). */
+	refreshPanel(): void {
+		for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_YTDLP)) {
+			if (leaf.view instanceof YtDlpView) leaf.view.show(leaf.view.activeTab);
+		}
 	}
 
 	/** Open the plugin's settings tab, optionally at a category or with the search focused. */

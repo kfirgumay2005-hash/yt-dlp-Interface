@@ -6,6 +6,7 @@
 import { DEFAULT_INSERT_TEMPLATE, DEFAULT_NOTE_TEMPLATE, DEFAULT_REPLACE_TEMPLATE } from "./templates.ts";
 import { DEFAULT_VIDEO_SITES } from "./urls.ts";
 import { restoreJobs, type DownloadJob } from "./jobs.ts";
+import { restoreLibrary, type LibraryItem } from "./library.ts";
 import { BUILTIN_PRESETS, DEFAULT_PRESET_ID, reconcilePresets, type Container, type Preset } from "./presets.ts";
 
 export interface FavoriteFolder {
@@ -61,6 +62,12 @@ export interface YtDlpSettings {
 	destinationMode: DestinationMode;
 	customFolder: string;
 	favorites: FavoriteFolder[];
+	seriesFolder: string;
+	episodePadding: number;
+	seriesIncludeTitle: boolean;
+
+	// Search
+	searchResults: number;
 
 	// Network
 	proxy: string;
@@ -133,6 +140,11 @@ export const DEFAULT_SETTINGS: YtDlpSettings = {
 	destinationMode: "attachments",
 	customFolder: "Media",
 	favorites: [],
+	seriesFolder: "Series",
+	episodePadding: 5,
+	seriesIncludeTitle: false,
+
+	searchResults: 20,
 
 	proxy: "",
 	rateLimit: "",
@@ -182,6 +194,8 @@ export const NUMBER_RANGES: Partial<Record<SettingKey, { min: number; max: numbe
 	maxHeight: { min: 0, max: 4320 },
 	concurrency: { min: 1, max: 8 },
 	retries: { min: 0, max: 100 },
+	episodePadding: { min: 1, max: 6 },
+	searchResults: { min: 5, max: 50 },
 };
 
 export function sanitizeSettings(s: YtDlpSettings): YtDlpSettings {
@@ -269,6 +283,8 @@ export interface PluginState {
 	pythonMin: string;
 	/** The download queue (running jobs become "interrupted" after a reload). */
 	queue: DownloadJob[];
+	/** Every file the plugin downloaded (pruned when files disappear). */
+	library: LibraryItem[];
 	/** Last tab shown in the side panel. */
 	lastTab: "download" | "search" | "queue" | "library" | "hosts" | "log";
 }
@@ -291,6 +307,7 @@ export const DEFAULT_STATE: PluginState = {
 	skippedVersions: {},
 	pythonMin: "",
 	queue: [],
+	library: [],
 	lastTab: "download",
 };
 
@@ -336,6 +353,7 @@ export function loadPersisted(raw: unknown): PersistedData {
 		state.tutorials.resume = { id: resume.id, step: resume.step };
 	}
 	state.queue = restoreJobs(isPlainObject(obj.state) ? obj.state.queue : []);
+	state.library = restoreLibrary(isPlainObject(obj.state) ? obj.state.library : []);
 	return {
 		schema: 1,
 		settings: sanitizeSettings(mergeWithDefaults(DEFAULT_SETTINGS, obj.settings)),

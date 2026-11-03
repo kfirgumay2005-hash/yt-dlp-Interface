@@ -60,8 +60,8 @@ export type Banner = (ctx: { plugin: YtDlpPlugin; el: HTMLElement; links: string
 export const BANNERS: Banner[] = [];
 
 /** Turn the form into download requests. Exported for the series milestone and tests. */
-export type RequestBuilder = (plugin: YtDlpPlugin, form: PanelForm, urls: string[], base: Omit<DownloadRequest, "url">) => DownloadRequest[] | string;
-export let buildRequests: RequestBuilder = (_plugin, _form, urls, base) => urls.map((url) => ({ ...base, url }));
+export type RequestBuilder = (plugin: YtDlpPlugin, form: PanelForm, urls: string[], base: Omit<DownloadRequest, "url">) => Promise<DownloadRequest[] | string | null>;
+export let buildRequests: RequestBuilder = async (_plugin, _form, urls, base) => urls.map((url) => ({ ...base, url }));
 export function setRequestBuilder(b: RequestBuilder): void {
 	buildRequests = b;
 }
@@ -396,7 +396,8 @@ export class DownloadTab implements PanelTab {
 			if (preset.kind === "gif") overrides.gif = { fps: form.gifFps, width: form.gifWidth, keepSource: form.gifKeepSource };
 		}
 		const base: Omit<DownloadRequest, "url"> = { presetId: preset.id, overrides, destination: this.destination(), note: this.noteTarget() };
-		const requests = buildRequests(this.plugin, form, urls, base);
+		const requests = await buildRequests(this.plugin, form, urls, base);
+		if (requests === null) return;
 		if (typeof requests === "string") {
 			new Notice(requests);
 			return;

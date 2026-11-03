@@ -1,7 +1,7 @@
 import * as path from "node:path";
 import { FolderSuggest } from "../../ui/folderSuggest.ts";
 import { pickFolder } from "../../ui/system.ts";
-import { dropdown } from "../controls.ts";
+import { dropdown, number, toggle } from "../controls.ts";
 import { defineSettings, type SettingDef } from "../registry.ts";
 
 export const folderSettings: SettingDef[] = [
@@ -80,5 +80,37 @@ export const folderSettings: SettingDef[] = [
 				}
 			},
 		},
+		{
+			id: "seriesFolder",
+			category: "folders",
+			name: "Series folder",
+			desc: "Series mode saves episodes in <this folder>/<series name>/.",
+			keys: ["seriesFolder"],
+			keywords: ["series", "episodes", "season", "show", "folder", "playlist"],
+			render: ({ plugin, setting }) => {
+				setting.addSearch((s) => {
+					s.setPlaceholder("Series").setValue(plugin.settings.seriesFolder);
+					new FolderSuggest(plugin.app, s.inputEl, () => {});
+					s.onChange(async (v) => {
+						plugin.settings.seriesFolder = v.trim().replace(/^\/+|\/+$/g, "");
+						await plugin.saveSettings();
+					});
+				});
+			},
+		},
 	]),
+	number("episodePadding", {
+		category: "folders",
+		name: "Episode number digits",
+		desc: "How many digits episode numbers get: 5 gives S01E00001, 2 gives S01E01.",
+		keywords: ["episode", "padding", "digits", "numbering", "zeros", "series"],
+		min: 1,
+		max: 6,
+	}),
+	toggle("seriesIncludeTitle", {
+		category: "folders",
+		name: "Add the video title to episode names",
+		desc: "Name episodes “Name S01E00001 - Video title” instead of just “Name S01E00001”.",
+		keywords: ["episode", "title", "name", "series", "format"],
+	}),
 ];
