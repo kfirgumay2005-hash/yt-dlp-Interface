@@ -72,6 +72,7 @@ export const BUILTIN_PRESETS: Preset[] = [
 	p({ id: "mp3", name: "MP3 high quality", kind: "audio", description: "Audio only, best-quality VBR MP3.", format: "ba", audioFormat: "mp3", audioQuality: "0" }),
 	p({ id: "m4a", name: "M4A (AAC)", kind: "audio", description: "Audio only, AAC in M4A; usually no re-encoding.", format: "ba[ext=m4a]/ba", audioFormat: "m4a", audioQuality: "0" }),
 	p({ id: "opus", name: "Opus", kind: "audio", description: "Audio only, Opus; small files, great quality.", format: "ba", audioFormat: "opus", audioQuality: "0" }),
+	p({ id: "ogg", name: "OGG (Vorbis)", kind: "audio", description: "Audio only, Ogg Vorbis (.ogg).", format: "ba", audioFormat: "vorbis", audioQuality: "0" }),
 	p({ id: "flac", name: "FLAC (lossless container)", kind: "audio", description: "Audio only, FLAC.", format: "ba", audioFormat: "flac" }),
 	p({ id: "wav", name: "WAV", kind: "audio", description: "Audio only, uncompressed WAV.", format: "ba", audioFormat: "wav" }),
 	p({

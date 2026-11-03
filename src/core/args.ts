@@ -119,7 +119,7 @@ export function effectiveContainer(preset: Preset, o: JobOverrides, global: Cont
 }
 
 function thumbnailEmbeddable(container: string, audioFormat: string): boolean {
-	if (audioFormat) return ["mp3", "m4a", "opus", "flac", "alac", "aac"].includes(audioFormat);
+	if (audioFormat) return ["mp3", "m4a", "opus", "vorbis", "flac", "alac", "aac"].includes(audioFormat);
 	return ["mp4", "mkv", "mov", ""].includes(container);
 }
 

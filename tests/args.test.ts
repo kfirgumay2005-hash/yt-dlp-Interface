@@ -61,6 +61,11 @@ test("MP3 and WAV match the known-working commands", () => {
 	assert.ok(!wav.includes("--embed-thumbnail"), "WAV can't hold a thumbnail");
 	assert.ok(!wav.includes("--embed-chapters"));
 	assert.ok(!wav.includes("--merge-output-format"));
+	const ogg = buildDownloadArgs(input("ogg"));
+	assert.equal(opt(ogg, "-f"), "ba");
+	assert.equal(opt(ogg, "--audio-format"), "vorbis");
+	assert.equal(opt(ogg, "--audio-quality"), "0");
+	assert.ok(ogg.includes("--embed-thumbnail"), "OGG holds a cover image");
 });
 
 test("max-height presets and the global height limit", () => {

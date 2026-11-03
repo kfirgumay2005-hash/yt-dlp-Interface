@@ -28,7 +28,7 @@ Download video and audio from YouTube and hundreds of other sites with [yt-dlp](
   - *Block this site* (Windows)
 - **Presets**:
   - MP4 that plays everywhere (H.264), best quality, or a maximum height (480p to 4K).
-  - Audio only: MP3, M4A, Opus, FLAC or WAV.
+  - Audio only: MP3, M4A, Opus, OGG (Vorbis), FLAC or WAV.
   - A clip (time range), a GIF, subtitles only, or the thumbnail only.
   - Edit, duplicate, reorder or add your own, with raw yt-dlp arguments if you want them.
 - **Clips and GIFs**: download only a time range (`8`, `0:08`, `00:00:08`; a `t=` time in the link becomes the start), or turn it into an optimized GIF.

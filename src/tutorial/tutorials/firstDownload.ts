@@ -7,7 +7,7 @@ function linksBox(): HTMLTextAreaElement | null {
 export const firstDownloadTutorial: TutorialDef = {
 	id: "first-download",
 	title: "Your first download",
-	version: 1,
+	version: 2,
 	description: "The yt-dlp interface panel: paste a link, pick a preset and download; then watch it in the queue.",
 	steps: [
 		{
@@ -30,7 +30,7 @@ export const firstDownloadTutorial: TutorialDef = {
 		},
 		{
 			title: "Choose what you get",
-			body: "The preset decides the result: an MP4 that plays everywhere, the best quality, audio as MP3 or WAV, a clip, a GIF… Quality and container can be changed for this download only.",
+			body: "The preset decides the result: an MP4 that plays everywhere, the best quality, audio as MP3, OGG or WAV, a clip, a GIF… Quality and container can be changed for this download only.",
 			target: ".ytdlp-view .ytdlp-field-preset",
 		},
 		{
