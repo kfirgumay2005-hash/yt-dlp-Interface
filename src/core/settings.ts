@@ -68,8 +68,13 @@ export interface YtDlpSettings {
 	corporateNetwork: boolean;
 	extraArgs: string;
 
+	// Note integration
+	insertIntoNote: boolean;
+
 	// Interface
 	quietDoneNotices: boolean;
+	showRibbon: boolean;
+	showStatusBar: boolean;
 
 	// Tutorials
 	showNewFeatureTutorials: boolean;
@@ -124,7 +129,11 @@ export const DEFAULT_SETTINGS: YtDlpSettings = {
 	corporateNetwork: typeof process !== "undefined" && process.platform === "win32",
 	extraArgs: "",
 
+	insertIntoNote: false,
+
 	quietDoneNotices: false,
+	showRibbon: true,
+	showStatusBar: true,
 
 	showNewFeatureTutorials: true,
 
@@ -237,6 +246,8 @@ export interface PluginState {
 	pythonMin: string;
 	/** The download queue (running jobs become "interrupted" after a reload). */
 	queue: DownloadJob[];
+	/** Last tab shown in the side panel. */
+	lastTab: "download" | "search" | "queue" | "library" | "hosts" | "log";
 }
 
 export interface PersistedData {
@@ -257,6 +268,7 @@ export const DEFAULT_STATE: PluginState = {
 	skippedVersions: {},
 	pythonMin: "",
 	queue: [],
+	lastTab: "download",
 };
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {

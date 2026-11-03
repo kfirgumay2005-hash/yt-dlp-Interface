@@ -8,6 +8,7 @@ import { advancedSettings } from "./advanced.ts";
 import { downloadSettings } from "./downloads.ts";
 import { folderSettings } from "./folders.ts";
 import { interfaceSettings } from "./interface.ts";
+import { noteSettings } from "./note.ts";
 import { networkSettings } from "./network.ts";
 import { presetSettings } from "./presets.ts";
 import { subtitleSettings } from "./subtitles.ts";
@@ -22,6 +23,7 @@ export const ALL_SETTINGS: SettingDef[] = [
 	...presetSettings,
 	...subtitleSettings,
 	...folderSettings,
+	...noteSettings,
 	...interfaceSettings,
 	...networkSettings,
 	...tutorialSettings,

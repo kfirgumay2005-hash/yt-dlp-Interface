@@ -1,21 +1,27 @@
 import * as path from "node:path";
-import { FileSystemAdapter, Notice, Plugin, debounce } from "obsidian";
+import { FileSystemAdapter, Plugin, debounce, type WorkspaceLeaf } from "obsidian";
+import type { DownloadOptions, NetworkOptions, SubtitleOptions } from "./core/args.ts";
+import { VIEW_TYPE_YTDLP } from "./core/constants.ts";
 import { log } from "./core/log.ts";
 import { DEFAULT_SETTINGS, loadPersisted, type PersistedData, type PluginState, type SettingKey, type YtDlpSettings } from "./core/settings.ts";
+import type { ToolId } from "./core/toolCandidates.ts";
 import { markAllKnown, tutorialsToOffer } from "./core/tutorialProgress.ts";
+import { registerCommands } from "./commands.ts";
+import { DownloadService } from "./download/service.ts";
 import type { CategoryId } from "./settings/categories.ts";
 import { YtDlpSettingTab } from "./settings/settingTab.ts";
 import { DETECT_ORDER, ToolManager } from "./tools/toolManager.ts";
 import { ToolService } from "./tools/toolService.ts";
-import type { ToolId } from "./core/toolCandidates.ts";
 import { TutorialEngine } from "./tutorial/engine.ts";
 import { ALL_TUTORIALS } from "./tutorial/tutorials/index.ts";
-import { SetupModal } from "./ui/setupModal.ts";
-import { DownloadService } from "./download/service.ts";
-import type { DownloadOptions, NetworkOptions, SubtitleOptions } from "./core/args.ts";
-import { extractUrls } from "./core/urls.ts";
 import { LogModal } from "./ui/logModal.ts";
-import { TutorialPicker } from "./ui/tutorialPicker.ts";
+import { SetupModal } from "./ui/setupModal.ts";
+import { DownloadStatus } from "./ui/statusBar.ts";
+import { registerUpdateBanner } from "./ui/view/banners.ts";
+import { defaultForm, DownloadTab, type PanelForm } from "./ui/view/downloadTab.ts";
+import { LogTab } from "./ui/view/logTab.ts";
+import { QueueTab } from "./ui/view/queueTab.ts";
+import { registerTab, YtDlpView, type TabId } from "./ui/view/view.ts";
 
 /** Obsidian's settings modal; not part of the public typings. */
 interface AppSettingModal {
@@ -31,6 +37,16 @@ export interface OpenSettingsOptions {
 	search?: boolean | string;
 }
 
+let tabsRegistered = false;
+function registerCoreTabs(): void {
+	if (tabsRegistered) return;
+	tabsRegistered = true;
+	registerTab("download", (p, v) => new DownloadTab(p, v));
+	registerTab("queue", (p, v) => new QueueTab(p, v));
+	registerTab("log", (p) => new LogTab(p));
+	registerUpdateBanner();
+}
+
 export default class YtDlpPlugin extends Plugin {
 	override settings: YtDlpSettings = structuredClone(DEFAULT_SETTINGS);
 	state!: PluginState;
@@ -39,13 +55,15 @@ export default class YtDlpPlugin extends Plugin {
 	downloads!: DownloadService;
 	tutorials!: TutorialEngine;
 	settingTab!: YtDlpSettingTab;
+	status!: DownloadStatus;
+	panelForm!: PanelForm;
+	/** Opens the "Download with options…" dialog (set by the note-integration module). */
+	openOptions?: (urls: string[]) => void;
 	private firstRunStarted = false;
 
 	/** Absolute path of this plugin's folder. */
 	get pluginDir(): string {
-		const adapter = this.app.vault.adapter;
-		const base = adapter instanceof FileSystemAdapter ? adapter.getBasePath() : "";
-		return path.join(base, this.manifest.dir ?? path.join(this.app.vault.configDir, "plugins", this.manifest.id));
+		return path.join(this.vaultBasePath(), this.manifest.dir ?? path.join(this.app.vault.configDir, "plugins", this.manifest.id));
 	}
 
 	override async onload(): Promise<void> {
@@ -75,10 +93,16 @@ export default class YtDlpPlugin extends Plugin {
 
 		this.toolService = new ToolService(this);
 		this.downloads = new DownloadService(this);
+		this.panelForm = defaultForm(this);
 		this.tutorials = new TutorialEngine(this, ALL_TUTORIALS);
 		this.settingTab = new YtDlpSettingTab(this.app, this);
 		this.addSettingTab(this.settingTab);
-		this.registerCommands();
+
+		registerCoreTabs();
+		this.registerView(VIEW_TYPE_YTDLP, (leaf) => new YtDlpView(leaf, this));
+		this.status = new DownloadStatus(this);
+		this.status.mount();
+		registerCommands(this);
 
 		this.app.workspace.onLayoutReady(() => void this.afterLayoutReady());
 	}
@@ -93,11 +117,12 @@ export default class YtDlpPlugin extends Plugin {
 		this.app.workspace.onLayoutReady(() => void this.runFirstRunIfNeeded());
 	}
 
-	/** data.json changed on disk (e.g. a sync service): reload settings. */
+	/** data.json changed on disk (e.g. a sync service): reload settings (the queue stays as it is). */
 	override async onExternalSettingsChange(): Promise<void> {
 		const loaded = loadPersisted(await this.loadData());
 		this.settings = loaded.settings;
-		this.state = loaded.state;
+		const queue = this.state.queue;
+		this.state = { ...loaded.state, queue };
 		log.debugEnabled = this.settings.debugLogging;
 		log.info("Settings reloaded after an external change");
 		await this.tools.detectAll();
@@ -121,6 +146,8 @@ export default class YtDlpPlugin extends Plugin {
 		this.toolService.startBackgroundChecks();
 		const st = this.state;
 		const version = this.manifest.version;
+		// Restored queued jobs start once tools are known.
+		void detection.then(() => this.downloads.queue.pump());
 		if (await this.runFirstRunIfNeeded()) {
 			await detection;
 			return;
@@ -151,74 +178,29 @@ export default class YtDlpPlugin extends Plugin {
 		const missing = () => required.filter((id) => !this.tools.get(id).found);
 		if (missing().length > 0) await this.tools.detectAll();
 		if (missing().length === 0) return true;
-		return new Promise((resolve) => {
-			new SetupModal(this, {
-				required,
-				reason,
-				onClose: ({ ready }) => resolve(ready),
-			}).open();
-		});
+		this.downloads?.queue.setPaused(true);
+		try {
+			return await new Promise((resolve) => {
+				new SetupModal(this, { required, reason, onClose: ({ ready }) => resolve(ready) }).open();
+			});
+		} finally {
+			this.downloads?.queue.setPaused(false);
+		}
 	}
 
-	private registerCommands(): void {
-		this.addCommand({
-			id: "search-settings",
-			name: "Search settings…",
-			callback: () => void this.openSettings({ search: true }),
-		});
-		this.addCommand({
-			id: "start-tutorial",
-			name: "Start tutorial…",
-			callback: () => new TutorialPicker(this).open(),
-		});
-		this.addCommand({
-			id: "open-tools-setup",
-			name: "Open tools setup",
-			callback: () => this.openSetup(),
-		});
-		this.addCommand({
-			id: "download-clipboard",
-			name: "Download link from clipboard",
-			callback: async () => {
-				const urls = extractUrls(await navigator.clipboard.readText());
-				if (urls.length === 0) {
-					new Notice("No link found in the clipboard.");
-					return;
-				}
-				await this.downloads.startDownloads(urls.map((url) => ({ url })));
-			},
-		});
-		this.addCommand({
-			id: "check-tool-updates",
-			name: "Check for tool updates",
-			callback: () => void this.toolService.checkAndReport(),
-		});
-		this.addCommand({
-			id: "update-yt-dlp",
-			name: "Update yt-dlp now",
-			callback: async () => {
-				await this.toolService.checkForUpdates(true);
-				const st = this.tools.get("yt-dlp");
-				if (!st.found) {
-					await this.toolService.install(["yt-dlp"]);
-					return;
-				}
-				if (!this.toolService.updateAvailable("yt-dlp")) {
-					new Notice(`yt-dlp ${st.version} is the latest version on the ${this.settings.ytDlpChannel} channel.`);
-					return;
-				}
-				await this.toolService.update("yt-dlp");
-			},
-		});
-		this.addCommand({
-			id: "check-tools",
-			name: "Check tools again",
-			callback: async () => {
-				await this.tools.detectAll();
-				const missing = this.tools.all().filter((s) => !s.found && s.id !== "python");
-				new Notice(missing.length === 0 ? "All tools found." : `Missing: ${missing.map((s) => s.id).join(", ")}`);
-			},
-		});
+	/** Open (or reveal) the side panel, optionally at a tab. */
+	async openPanel(tab?: TabId): Promise<YtDlpView | null> {
+		const ws = this.app.workspace;
+		let leaf: WorkspaceLeaf | null = ws.getLeavesOfType(VIEW_TYPE_YTDLP)[0] ?? null;
+		if (!leaf) {
+			leaf = ws.getRightLeaf(false);
+			if (!leaf) return null;
+			await leaf.setViewState({ type: VIEW_TYPE_YTDLP, active: true });
+		}
+		await ws.revealLeaf(leaf);
+		const view = leaf.view instanceof YtDlpView ? leaf.view : null;
+		if (view && tab) view.show(tab);
+		return view;
 	}
 
 	/** Open the plugin's settings tab, optionally at a category or with the search focused. */
@@ -278,9 +260,11 @@ export default class YtDlpPlugin extends Plugin {
 		return { enabled: s.subtitlesEnabled, auto: s.subtitlesAuto, langs: s.subtitleLangs };
 	}
 
-	/** Show the diagnostics log. */
+	/** Show the diagnostics log (the panel's Log tab). */
 	showLog(): void {
-		new LogModal(this.app).open();
+		void this.openPanel("log").then((v) => {
+			if (!v) new LogModal(this.app).open();
+		});
 	}
 
 	private persisted(): PersistedData {
@@ -298,7 +282,7 @@ export default class YtDlpPlugin extends Plugin {
 	/** Apply side effects of settings that were reset to defaults. */
 	async onSettingsReset(keys: readonly SettingKey[]): Promise<void> {
 		if (keys.includes("debugLogging")) log.debugEnabled = this.settings.debugLogging;
-		if (keys.some((k) => k === "ytDlpPath" || k === "ffmpegPath" || k === "denoPath" || k === "pythonPath")) {
+		if (keys.some((k) => k === "ytDlpPath" || k === "ffmpegPath" || k === "denoPath" || k === "pythonPath" || k === "engine")) {
 			await this.tools.detectAll();
 		}
 	}

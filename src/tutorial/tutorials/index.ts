@@ -4,8 +4,9 @@
  */
 
 import type { TutorialDef } from "../types.ts";
+import { firstDownloadTutorial } from "./firstDownload.ts";
 import { settingsSearchTutorial } from "./settingsSearch.ts";
 import { updatesTutorial } from "./updates.ts";
 import { welcomeTutorial } from "./welcome.ts";
 
-export const ALL_TUTORIALS: TutorialDef[] = [welcomeTutorial, updatesTutorial, settingsSearchTutorial];
+export const ALL_TUTORIALS: TutorialDef[] = [welcomeTutorial, firstDownloadTutorial, updatesTutorial, settingsSearchTutorial];
