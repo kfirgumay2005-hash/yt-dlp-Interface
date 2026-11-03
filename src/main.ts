@@ -13,6 +13,9 @@ import { registerNoteCommands } from "./noteCommands.ts";
 import { registerMenus } from "./ui/menus.ts";
 import { LibraryService } from "./download/libraryService.ts";
 import { registerFillTitles } from "./fillTitlesCommand.ts";
+import { HostsController } from "./hosts/hostsController.ts";
+import { HostsService } from "./hosts/hostsService.ts";
+import { registerHostsCommands, registerHostsUi } from "./hosts/hostsUi.ts";
 import { SearchTab } from "./ui/view/searchTab.ts";
 import { LibraryTab } from "./ui/view/libraryTab.ts";
 import { registerSeriesMode } from "./ui/view/series.ts";
@@ -58,6 +61,7 @@ function registerCoreTabs(): void {
 	registerTab("log", (p) => new LogTab(p));
 	registerUpdateBanner();
 	registerSeriesMode();
+	registerHostsUi();
 }
 
 export default class YtDlpPlugin extends Plugin {
@@ -72,6 +76,8 @@ export default class YtDlpPlugin extends Plugin {
 	panelForm!: PanelForm;
 	notes!: NoteIntegration;
 	library!: LibraryService;
+	/** The hosts-file manager (Windows only). */
+	hosts: HostsController | null = null;
 	private firstRunStarted = false;
 
 	/** Absolute path of this plugin's folder. */
@@ -124,6 +130,8 @@ export default class YtDlpPlugin extends Plugin {
 		registerNoteCommands(this);
 		registerMenus(this);
 		registerFillTitles(this);
+		if (HostsService.supported()) this.hosts = new HostsController(this);
+		registerHostsCommands(this);
 
 		this.app.workspace.onLayoutReady(() => void this.afterLayoutReady());
 	}
@@ -163,6 +171,7 @@ export default class YtDlpPlugin extends Plugin {
 
 	private async afterLayoutReady(): Promise<void> {
 		void this.toolService.installer.cleanup();
+		void this.hosts?.init().catch((e) => log.error("Hosts manager failed to start", e));
 		const detection = this.tools.detectAll().catch((e) => log.error("Tool detection failed", e));
 		this.toolService.startBackgroundChecks();
 		const st = this.state;

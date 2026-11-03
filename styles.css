@@ -1644,3 +1644,174 @@ input.ytdlp-time-input {
 .ytdlp-row-actions {
 	flex-direction: row;
 }
+
+/* ------------------------------------------------------------ hosts manager */
+
+.ytdlp-hosts.is-busy {
+	opacity: 0.6;
+	pointer-events: none;
+}
+
+.ytdlp-hosts-top {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-wrap: wrap;
+	margin-bottom: 6px;
+}
+
+.ytdlp-hosts-state {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	flex: 1;
+	font-weight: var(--font-semibold);
+	color: var(--color-green);
+}
+
+.ytdlp-hosts-state.is-blocked {
+	color: var(--color-red);
+}
+
+.ytdlp-hosts-doh {
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	margin-bottom: 10px;
+}
+
+.ytdlp-hosts-add {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	align-items: center;
+	margin-bottom: 12px;
+}
+
+.ytdlp-hosts-add input[type="text"] {
+	flex: 2 1 160px;
+	min-width: 0;
+}
+
+.ytdlp-hosts-add input.ytdlp-hosts-ip {
+	flex: 0 1 110px;
+	font-family: var(--font-monospace);
+}
+
+.ytdlp-hosts-add input.ytdlp-hosts-group {
+	flex: 1 1 100px;
+}
+
+.ytdlp-hosts-add .ytdlp-setting-error {
+	flex-basis: 100%;
+}
+
+.ytdlp-hosts-table-head {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	flex-wrap: wrap;
+	margin: 10px 0 6px;
+}
+
+.ytdlp-hosts-table-head h4 {
+	margin: 0;
+	flex: 1;
+}
+
+.ytdlp-hosts-table-head input {
+	width: 120px;
+}
+
+.ytdlp-hosts-table {
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	max-height: 360px;
+	overflow: auto;
+}
+
+.ytdlp-hosts-row {
+	display: grid;
+	grid-template-columns: 32px minmax(70px, 0.8fr) minmax(100px, 2fr) minmax(50px, 1fr) 32px;
+	align-items: center;
+	gap: 6px;
+	padding: 3px 8px;
+	font-size: var(--font-ui-small);
+	border-bottom: 1px solid var(--background-modifier-border-hover);
+}
+
+.ytdlp-hosts-row.is-head {
+	position: sticky;
+	top: 0;
+	background: var(--background-secondary);
+	font-weight: var(--font-semibold);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+.ytdlp-hosts-row.is-off .ytdlp-hosts-host {
+	color: var(--text-muted);
+	text-decoration: line-through;
+}
+
+.ytdlp-hosts-row.is-protected {
+	color: var(--text-faint);
+}
+
+.ytdlp-hosts-host {
+	word-break: break-all;
+}
+
+.ytdlp-hosts-groups {
+	margin-top: 12px;
+}
+
+.ytdlp-hosts-group-row {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	padding: 6px 8px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	margin-bottom: 6px;
+	flex-wrap: wrap;
+}
+
+.ytdlp-hosts-group-text {
+	flex: 1 1 180px;
+	min-width: 0;
+}
+
+.ytdlp-hosts-tools {
+	display: flex;
+	gap: 6px;
+	flex-wrap: wrap;
+	margin: 12px 0 6px;
+}
+
+.ytdlp-hosts-status.is-blocked {
+	color: var(--color-red);
+}
+
+.ytdlp-raw-hosts-modal {
+	width: min(820px, 94vw);
+}
+
+textarea.ytdlp-raw-hosts {
+	width: 100%;
+	height: 50vh;
+	white-space: pre;
+	margin-top: 8px;
+}
+
+.ytdlp-full-width {
+	width: 100%;
+	margin-bottom: 8px;
+}
+
+.ytdlp-backup-row {
+	align-items: center;
+}
+
+.ytdlp-hosts-setting > .setting-item {
+	border-bottom: none;
+}

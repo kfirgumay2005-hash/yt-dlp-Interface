@@ -6,6 +6,7 @@
 import { DEFAULT_INSERT_TEMPLATE, DEFAULT_NOTE_TEMPLATE, DEFAULT_REPLACE_TEMPLATE } from "./templates.ts";
 import { DEFAULT_VIDEO_SITES } from "./urls.ts";
 import { restoreJobs, type DownloadJob } from "./jobs.ts";
+import { YOUTUBE_HOSTS } from "./hosts.ts";
 import { restoreLibrary, type LibraryItem } from "./library.ts";
 import { BUILTIN_PRESETS, DEFAULT_PRESET_ID, reconcilePresets, type Container, type Preset } from "./presets.ts";
 
@@ -13,6 +14,11 @@ export interface FavoriteFolder {
 	name: string;
 	/** Vault-relative folder ("" = root), or an absolute path outside the vault. */
 	folder: string;
+}
+
+export interface HostGroup {
+	name: string;
+	hosts: string[];
 }
 
 export type DestinationMode = "attachments" | "custom" | "favorite" | "ask";
@@ -95,6 +101,13 @@ export interface YtDlpSettings {
 	contextMenuScope: "all" | "video-sites";
 	videoSites: string;
 
+	// Hosts file (Windows)
+	hostGroups: HostGroup[];
+	hostsDefaultIp: string;
+	hostsBackupsKeep: number;
+	hostsTempUnblock: "ask" | "temporary" | "never";
+	showHostsStatus: boolean;
+
 	// Tutorials
 	showNewFeatureTutorials: boolean;
 
@@ -169,6 +182,12 @@ export const DEFAULT_SETTINGS: YtDlpSettings = {
 	contextMenuScope: "video-sites",
 	videoSites: DEFAULT_VIDEO_SITES.join("\n"),
 
+	hostGroups: [{ name: "YouTube", hosts: [...YOUTUBE_HOSTS] }],
+	hostsDefaultIp: "127.0.0.1",
+	hostsBackupsKeep: 20,
+	hostsTempUnblock: "ask",
+	showHostsStatus: true,
+
 	showNewFeatureTutorials: true,
 
 	debugLogging: false,
@@ -185,6 +204,7 @@ export const ENUM_SETTINGS: Partial<Record<SettingKey, readonly string[]>> = {
 	destinationMode: ["attachments", "custom", "favorite", "ask"],
 	cookiesMode: ["off", "browser", "file"],
 	contextMenuScope: ["all", "video-sites"],
+	hostsTempUnblock: ["ask", "temporary", "never"],
 	cookiesBrowser: ["brave", "chrome", "chromium", "edge", "firefox", "opera", "safari", "vivaldi", "whale"],
 };
 
@@ -196,6 +216,7 @@ export const NUMBER_RANGES: Partial<Record<SettingKey, { min: number; max: numbe
 	retries: { min: 0, max: 100 },
 	episodePadding: { min: 1, max: 6 },
 	searchResults: { min: 5, max: 50 },
+	hostsBackupsKeep: { min: 1, max: 200 },
 };
 
 export function sanitizeSettings(s: YtDlpSettings): YtDlpSettings {
@@ -213,6 +234,9 @@ export function sanitizeSettings(s: YtDlpSettings): YtDlpSettings {
 	out.deletedBuiltinPresets = deleted;
 	out.presets = reconcilePresets(out.presets, deleted);
 	if (!(out.presets as Preset[]).some((p) => p.id === out.defaultPresetId)) out.defaultPresetId = (out.presets as Preset[])[0]?.id ?? DEFAULT_PRESET_ID;
+	out.hostGroups = (Array.isArray(out.hostGroups) ? (out.hostGroups as unknown[]) : [])
+		.filter((g): g is HostGroup => !!g && typeof (g as HostGroup).name === "string" && Array.isArray((g as HostGroup).hosts))
+		.map((g) => ({ name: g.name, hosts: g.hosts.filter((h) => typeof h === "string") }));
 	out.favorites = (Array.isArray(out.favorites) ? (out.favorites as unknown[]) : [])
 		.filter((f): f is FavoriteFolder => !!f && typeof (f as FavoriteFolder).folder === "string")
 		.map((f) => ({ name: typeof f.name === "string" ? f.name : "", folder: f.folder }))
@@ -283,6 +307,8 @@ export interface PluginState {
 	pythonMin: string;
 	/** The download queue (running jobs become "interrupted" after a reload). */
 	queue: DownloadJob[];
+	/** Hosts temporarily unblocked for downloads, to block again when those jobs finish. */
+	pendingReblock: { hosts: string[]; jobIds: string[] } | null;
 	/** Every file the plugin downloaded (pruned when files disappear). */
 	library: LibraryItem[];
 	/** Last tab shown in the side panel. */
@@ -307,6 +333,7 @@ export const DEFAULT_STATE: PluginState = {
 	skippedVersions: {},
 	pythonMin: "",
 	queue: [],
+	pendingReblock: null,
 	library: [],
 	lastTab: "download",
 };
@@ -354,6 +381,11 @@ export function loadPersisted(raw: unknown): PersistedData {
 	}
 	state.queue = restoreJobs(isPlainObject(obj.state) ? obj.state.queue : []);
 	state.library = restoreLibrary(isPlainObject(obj.state) ? obj.state.library : []);
+	const pr = isPlainObject(obj.state) ? obj.state.pendingReblock : null;
+	state.pendingReblock =
+		isPlainObject(pr) && Array.isArray(pr.hosts) && Array.isArray(pr.jobIds)
+			? { hosts: pr.hosts.filter((h): h is string => typeof h === "string"), jobIds: pr.jobIds.filter((h): h is string => typeof h === "string") }
+			: null;
 	return {
 		schema: 1,
 		settings: sanitizeSettings(mergeWithDefaults(DEFAULT_SETTINGS, obj.settings)),

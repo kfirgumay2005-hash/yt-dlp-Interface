@@ -7,6 +7,7 @@ import { validateRegistry, type SettingDef } from "../registry.ts";
 import { advancedSettings } from "./advanced.ts";
 import { downloadSettings } from "./downloads.ts";
 import { folderSettings } from "./folders.ts";
+import { hostsSettings } from "./hosts.ts";
 import { interfaceSettings } from "./interface.ts";
 import { noteSettings } from "./note.ts";
 import { networkSettings } from "./network.ts";
@@ -26,6 +27,7 @@ export const ALL_SETTINGS: SettingDef[] = [
 	...noteSettings,
 	...interfaceSettings,
 	...networkSettings,
+	...hostsSettings,
 	...tutorialSettings,
 	...advancedSettings,
 ];

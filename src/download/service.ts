@@ -43,6 +43,8 @@ export class DownloadService {
 	preflights: Preflight[] = [];
 	/** Called when a job finishes successfully (library, note insertion…). */
 	onDone: Array<(job: DownloadJob) => Promise<void> | void> = [];
+	/** Called when a job finishes in any way (done, failed, cancelled). */
+	onFinishedAny: Array<(job: DownloadJob) => void> = [];
 
 	constructor(plugin: YtDlpPlugin) {
 		this.plugin = plugin;
@@ -191,6 +193,13 @@ export class DownloadService {
 
 	private async finished(job: DownloadJob): Promise<void> {
 		const title = job.title ?? shortUrl(job.url);
+		for (const fn of this.onFinishedAny) {
+			try {
+				fn(job);
+			} catch (e) {
+				log.error("Finish hook failed", e);
+			}
+		}
 		if (job.state === "done") {
 			for (const fn of this.onDone) {
 				try {
