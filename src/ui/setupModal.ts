@@ -60,7 +60,7 @@ export class SetupModal extends Modal {
 
 	override onOpen(): void {
 		this.modalEl.addClass("ytdlp-setup-modal");
-		this.titleEl.setText(this.opts.firstRun ? "Welcome to yt-dlp" : this.opts.required ? "A tool is missing" : "Tools setup");
+		this.titleEl.setText(this.opts.firstRun ? "Welcome to yt-dlp interface" : this.opts.required ? "A tool is missing" : "Tools setup");
 		const { contentEl } = this;
 		contentEl.createEl("p", {
 			text: this.opts.firstRun

@@ -1,11 +1,11 @@
-# yt-dlp for Obsidian
+# yt-dlp interface
 
 Download video and audio from YouTube and hundreds of other sites with [yt-dlp](https://github.com/yt-dlp/yt-dlp), right from your notes: paste a link or right-click one, pick a preset (MP4, MP3, WAV, a clip, a GIF…), and the file lands in your vault — embedded in the note if you like.
 
 > Desktop only. Made and tested first on Windows 10/11; macOS and Linux are supported where the tools are.
 
 <!-- Screenshots -->
-<!-- ![The yt-dlp panel](docs/screenshots/panel.png) -->
+<!-- ![The yt-dlp interface panel](docs/screenshots/panel.png) -->
 <!-- ![Right-click a link](docs/screenshots/context-menu.png) -->
 <!-- ![Settings with search](docs/screenshots/settings.png) -->
 <!-- ![In-note player](docs/screenshots/player.png) -->
@@ -13,7 +13,7 @@ Download video and audio from YouTube and hundreds of other sites with [yt-dlp](
 
 ## Features
 
-- **Side panel** (ribbon icon or *Open the yt-dlp panel*):
+- **Side panel** (ribbon icon or *Open the yt-dlp interface panel*):
   - **Download**: paste links (one per line), pick a preset, quality, container, subtitles and folder, then press *Download* (or Ctrl+Enter).
   - **Search**: search YouTube. Each result can be downloaded, linked, saved offline, or dragged into a note.
   - **Queue**: progress, speed and time left, with cancel, retry, open and show in folder.
@@ -48,19 +48,19 @@ Download video and audio from YouTube and hundreds of other sites with [yt-dlp](
 
 ### From Obsidian's community plugins
 
-Open *Settings → Community plugins → Browse*, search for **yt-dlp**, then press *Install* and *Enable*.
+Open *Settings → Community plugins → Browse*, search for **yt-dlp interface**, then press *Install* and *Enable*.
 
 ### With BRAT (beta versions)
 
 1. Install the **BRAT** plugin from the community plugins.
-2. In BRAT, choose *Add beta plugin* and enter `kfirgumay2005-hash/yt-dlp`.
-3. Enable **yt-dlp** under *Community plugins*.
+2. In BRAT, choose *Add beta plugin* and enter `kfirgumay2005-hash/ytdlpinterface`.
+3. Enable **yt-dlp interface** under *Community plugins*.
 
 ### Manually
 
-1. Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/kfirgumay2005-hash/yt-dlp/releases/latest).
-2. Put them in `<your vault>/.obsidian/plugins/yt-dlp/`.
-3. Reload Obsidian and enable **yt-dlp** under *Community plugins*.
+1. Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/kfirgumay2005-hash/ytdlpinterface/releases/latest).
+2. Put them in `<your vault>/.obsidian/plugins/ytdlpinterface/`.
+3. Reload Obsidian and enable **yt-dlp interface** under *Community plugins*.
 
 ## Setting up the tools
 
@@ -73,14 +73,14 @@ The plugin uses free command-line programs. When you first enable it, a setup wi
 | **deno** | The JavaScript runtime yt-dlp needs for full YouTube support. |
 | **Python** | Only if you run yt-dlp as a pip module instead of the standalone program. |
 
-- *Install* downloads the official release from GitHub into the plugin folder (`.obsidian/plugins/yt-dlp/bin/`):
+- *Install* downloads the official release from GitHub into the plugin folder (`.obsidian/plugins/ytdlpinterface/bin/`):
   - yt-dlp from `yt-dlp/yt-dlp`
   - ffmpeg from `yt-dlp/FFmpeg-Builds`
   - deno from `denoland/deno`
 
   Every file is checked against the release's published SHA-256 checksum. A file that doesn't match is deleted, and nothing is installed.
 - On Windows you can also use *Install with winget* (`Gyan.FFmpeg`, `DenoLand.Deno`, `Python.Python.3.13`).
-- Already have them? The plugin finds tools in WinGet, scoop, Chocolatey, Homebrew, `~/.deno/bin` and your `PATH`. On Windows it also reads the PATH from the registry, in case Obsidian started before you installed something. You can also point to your own `yt-dlp.exe` in *Settings → yt-dlp → Tools* (*Browse…*, then *Test*).
+- Already have them? The plugin finds tools in WinGet, scoop, Chocolatey, Homebrew, `~/.deno/bin` and your `PATH`. On Windows it also reads the PATH from the registry, in case Obsidian started before you installed something. You can also point to your own `yt-dlp.exe` in *Settings → yt-dlp interface → Tools* (*Browse…*, then *Test*).
 - macOS: there is no ready-made ffmpeg download from the yt-dlp builds, so install it with `brew install ffmpeg`.
 
 ## Updates
@@ -110,7 +110,7 @@ This feature blocks and unblocks YouTube (or any site) on the whole computer by 
   - Writing the hosts file needs administrator rights, so every change shows Windows' UAC prompt. You never have to run Obsidian as administrator.
   - The elevated step only copies a prepared file over the hosts file and flushes the DNS cache. Site names never appear in any command line.
   - If you decline the prompt, nothing changes.
-- **Backups**: before every change, the current file is copied to `.obsidian/plugins/yt-dlp/hosts-backups/hosts-YYYYMMDD-HHMMSS` (the last 20 are kept). *Backups…* and the command *Restore hosts backup…* bring any of them back.
+- **Backups**: before every change, the current file is copied to `.obsidian/plugins/ytdlpinterface/hosts-backups/hosts-YYYYMMDD-HHMMSS` (the last 20 are kept). *Backups…* and the command *Restore hosts backup…* bring any of them back.
 - **Verification**: after writing, the file is read again. If Windows Defender or another security program reverted the change, you'll see what happened and how to allow it.
 - **Browsers**: browsers using "secure DNS" (DNS over HTTPS) or their own cache may ignore the hosts file until restarted. The Hosts tab explains how to turn that off.
 - **Downloads**: blocking YouTube also blocks yt-dlp. When you download from a blocked site, the plugin offers to unblock it only for the download, then blocks it again when the download finishes, even if Obsidian is restarted in between.
@@ -147,7 +147,7 @@ Only download content you own, or that you have permission to download, and resp
 All commands have no default hotkeys; set your own in *Settings → Hotkeys*.
 
 - **Downloads**:
-  - Open the yt-dlp panel
+  - Open the yt-dlp interface panel
   - Download link from clipboard (+ with options…)
   - Download link under cursor (+ with options…)
   - Download all links in this note…

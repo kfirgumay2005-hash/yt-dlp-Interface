@@ -87,7 +87,7 @@ export const interfaceSettings: SettingDef[] = [
 	toggle("showRibbon", {
 		category: "interface",
 		name: "Ribbon icon",
-		desc: "Show the yt-dlp icon in the left ribbon, with a badge counting running downloads. Takes effect after reloading the plugin.",
+		desc: "Show the yt-dlp interface icon in the left ribbon, with a badge counting running downloads. Takes effect after reloading the plugin.",
 		keywords: ["ribbon", "icon", "sidebar", "badge", "button"],
 	}),
 	toggle("showStatusBar", {

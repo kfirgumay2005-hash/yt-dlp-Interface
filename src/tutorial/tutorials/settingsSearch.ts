@@ -32,7 +32,7 @@ export const settingsSearchTutorial: TutorialDef = {
 		},
 		{
 			title: "From anywhere",
-			body: "The command “yt-dlp: Search settings…” opens this tab with the search box ready. Give it a hotkey in Obsidian's Hotkeys settings if you use it often.",
+			body: "The command “yt-dlp interface: Search settings…” opens this tab with the search box ready. Give it a hotkey in Obsidian's Hotkeys settings if you use it often.",
 		},
 	],
 };

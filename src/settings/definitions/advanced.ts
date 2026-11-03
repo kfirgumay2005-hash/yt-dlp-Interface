@@ -62,7 +62,7 @@ export const advancedSettings: SettingDef[] = defineSettings([
 			);
 			setting.addButton((b) =>
 				b.setButtonText("Save file…").onClick(() => {
-					saveTextFile("yt-dlp-settings.json", exportSettingsJson(plugin.settings, plugin.manifest.version));
+					saveTextFile("ytdlpinterface-settings.json", exportSettingsJson(plugin.settings, plugin.manifest.version));
 				}),
 			);
 		},

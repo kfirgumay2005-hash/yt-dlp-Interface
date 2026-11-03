@@ -24,7 +24,7 @@ async function clipboardUrls(): Promise<string[]> {
 export function registerCommands(plugin: YtDlpPlugin): void {
 	const q = () => plugin.downloads.queue;
 
-	plugin.addCommand({ id: "open-panel", name: "Open the yt-dlp panel", callback: () => void plugin.openPanel() });
+	plugin.addCommand({ id: "open-panel", name: "Open the yt-dlp interface panel", callback: () => void plugin.openPanel() });
 
 	plugin.addCommand({
 		id: "download-clipboard",

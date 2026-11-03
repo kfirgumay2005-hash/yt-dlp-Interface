@@ -91,7 +91,7 @@ export default class YtDlpPlugin extends Plugin {
 		this.settings = loaded.settings;
 		this.state = loaded.state;
 		log.debugEnabled = this.settings.debugLogging;
-		log.info(`yt-dlp plugin ${this.manifest.version} loaded`);
+		log.info(`yt-dlp interface ${this.manifest.version} loaded`);
 
 		this.tools = new ToolManager({
 			getSettings: () => this.settings,

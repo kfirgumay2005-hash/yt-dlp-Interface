@@ -3,7 +3,7 @@ import process from "node:process";
 import { builtinModules } from "node:module";
 
 const banner = `/*
-yt-dlp for Obsidian. Generated file; the source lives in src/.
+yt-dlp interface for Obsidian. Generated file; the source lives in src/.
 */`;
 
 const prod = process.argv[2] === "production";

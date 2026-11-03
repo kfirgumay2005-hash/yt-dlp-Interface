@@ -61,8 +61,8 @@ test("export / import round trip", () => {
 
 test("import rejects foreign JSON and reports ignored keys", () => {
 	assert.throws(() => importSettingsJson("{nope"), /not valid JSON/);
-	assert.throws(() => importSettingsJson('{"a":1}'), /not a yt-dlp settings export/);
-	const r = importSettingsJson(JSON.stringify({ kind: "yt-dlp-obsidian-settings", settings: { denoPath: "d", future: 1, debugLogging: "no" } }));
+	assert.throws(() => importSettingsJson('{"a":1}'), /not a yt-dlp interface settings export/);
+	const r = importSettingsJson(JSON.stringify({ kind: "ytdlpinterface-settings", settings: { denoPath: "d", future: 1, debugLogging: "no" } }));
 	assert.equal(r.settings.denoPath, "d");
 	assert.equal(r.settings.debugLogging, false);
 	assert.deepEqual(r.ignored.sort(), ["debugLogging", "future"]);

@@ -13,7 +13,7 @@ export const hostsTutorial: TutorialDef = {
 		},
 		{
 			title: "The Hosts tab",
-			body: "The hosts manager lives in its own tab in the yt-dlp panel (and in Settings → Hosts file).",
+			body: "The hosts manager lives in its own tab in the yt-dlp interface panel (and in Settings → Hosts file).",
 			prepare: async (p) => {
 				await p.openPanel("hosts");
 			},

@@ -40,7 +40,7 @@ export interface SearchContext {
 	platform: string;
 	env: EnvMap;
 	homeDir: string;
-	/** `<vault>/.obsidian/plugins/yt-dlp/bin` */
+	/** `<vault>/.obsidian/plugins/ytdlpinterface/bin` */
 	binDir: string;
 	/** PATH entries read from the registry (Windows only; may be empty). */
 	registryPathDirs: string[];

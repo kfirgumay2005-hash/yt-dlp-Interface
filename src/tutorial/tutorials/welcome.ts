@@ -8,7 +8,7 @@ export const welcomeTutorial: TutorialDef = {
 	description: "Where the tools live, how to use your own yt-dlp.exe, and where to find everything else.",
 	steps: [
 		{
-			title: "Welcome to yt-dlp",
+			title: "Welcome to yt-dlp interface",
 			body: "This plugin downloads video and audio from YouTube and many other sites, using the yt-dlp program. This short tour shows where the important things are. You can leave at any time with Skip.",
 		},
 		{

@@ -96,7 +96,7 @@ export function gifPostProcessor(plugin: YtDlpPlugin): PostProcessor {
 	return async (ctx) => {
 		if (ctx.preset.kind !== "gif") return;
 		const ffmpeg = plugin.tools.command("ffmpeg");
-		if (!ffmpeg) throw new Error("Making a GIF needs ffmpeg. Install it in Settings → yt-dlp → Tools.");
+		if (!ffmpeg) throw new Error("Making a GIF needs ffmpeg. Install it in Settings → yt-dlp interface → Tools.");
 		const src = await mainVideo(ctx);
 		if (!src) throw new Error("The clip for the GIF wasn't downloaded.");
 		const gif = ctx.job.overrides.gif ?? { fps: 15, width: 480, keepSource: false };

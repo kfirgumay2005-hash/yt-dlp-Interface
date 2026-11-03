@@ -123,7 +123,7 @@ export class DownloadEngine {
 
 	private ytdlp() {
 		const cmd = this.plugin.tools.command("yt-dlp");
-		if (!cmd) throw new Error("yt-dlp isn't installed. Open Settings → yt-dlp → Tools, or run “Open tools setup”.");
+		if (!cmd) throw new Error("yt-dlp isn't installed. Open Settings → yt-dlp interface → Tools, or run “Open tools setup”.");
 		return cmd;
 	}
 
@@ -161,7 +161,7 @@ export class DownloadEngine {
 	}
 
 	private tempDirFor(job: DownloadJob): string {
-		return path.join(os.tmpdir(), "obsidian-yt-dlp", job.id);
+		return path.join(os.tmpdir(), "ytdlpinterface", job.id);
 	}
 
 	/** The queue's runner. */

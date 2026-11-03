@@ -174,7 +174,7 @@ export class HostsService {
 
 	private async writeText(text: string, label: string, snap: HostsSnapshot): Promise<void> {
 		if (snap.exists) await this.backup(snap.text, snap.encoding);
-		const tmp = path.join(os.tmpdir(), `obsidian-yt-dlp-hosts-${Date.now()}.tmp`);
+		const tmp = path.join(os.tmpdir(), `ytdlpinterface-hosts-${Date.now()}.tmp`);
 		const encoding = snap.exists ? snap.encoding : "utf8";
 		// New files: CRLF, no BOM ("All files" type, named exactly "hosts").
 		const out = snap.exists ? text : text.replace(/\r?\n/g, "\r\n");

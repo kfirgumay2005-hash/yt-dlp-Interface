@@ -416,7 +416,7 @@ export function resetKeys(settings: YtDlpSettings, keys: readonly SettingKey[]):
 
 /** Settings export: a JSON document with a marker so imports can be validated. */
 export function exportSettingsJson(settings: YtDlpSettings, pluginVersion: string): string {
-	return JSON.stringify({ kind: "yt-dlp-obsidian-settings", pluginVersion, settings }, null, 2);
+	return JSON.stringify({ kind: "ytdlpinterface-settings", pluginVersion, settings }, null, 2);
 }
 
 export interface ImportResult {
@@ -432,8 +432,8 @@ export function importSettingsJson(json: string): ImportResult {
 	} catch {
 		throw new Error("The file is not valid JSON.");
 	}
-	if (!isPlainObject(parsed) || parsed.kind !== "yt-dlp-obsidian-settings" || !isPlainObject(parsed.settings)) {
-		throw new Error("This is not a yt-dlp settings export.");
+	if (!isPlainObject(parsed) || parsed.kind !== "ytdlpinterface-settings" || !isPlainObject(parsed.settings)) {
+		throw new Error("This is not a yt-dlp interface settings export.");
 	}
 	const saved = parsed.settings;
 	const settings = sanitizeSettings(mergeWithDefaults(DEFAULT_SETTINGS, saved));

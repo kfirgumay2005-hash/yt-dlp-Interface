@@ -25,14 +25,14 @@ export class DownloadStatus {
 	mount(): void {
 		const p = this.plugin;
 		if (p.settings.showRibbon) {
-			this.ribbon = p.addRibbonIcon("download", "Open yt-dlp", () => void p.openPanel());
+			this.ribbon = p.addRibbonIcon("download", "Open yt-dlp interface", () => void p.openPanel());
 			this.ribbon.addClass("ytdlp-ribbon");
 			this.badge = this.ribbon.createSpan({ cls: "ytdlp-ribbon-badge" });
 		}
 		if (p.settings.showStatusBar) {
 			this.el = p.addStatusBarItem();
 			this.el.addClass("ytdlp-status", "mod-clickable");
-			this.el.setAttr("aria-label", "yt-dlp downloads");
+			this.el.setAttr("aria-label", "yt-dlp interface downloads");
 			p.registerDomEvent(this.el, "click", () => void p.openPanel("queue"));
 			p.registerDomEvent(this.el, "contextmenu", (e: MouseEvent) => {
 				e.preventDefault();

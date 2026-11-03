@@ -1,4 +1,4 @@
-# yt-dlp Obsidian plugin — standing rules
+# yt-dlp interface (Obsidian plugin) — standing rules
 
 These rules apply to every change in this repo, by anyone (human or AI).
 

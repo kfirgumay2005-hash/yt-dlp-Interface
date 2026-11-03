@@ -62,8 +62,8 @@ export class Logger {
 		if (detail !== undefined) entry.detail = formatDetail(detail);
 		this.entries.push(entry);
 		if (this.entries.length > this.cap) this.entries.splice(0, this.entries.length - this.cap);
-		if (level === "error") console.error(`[yt-dlp] ${message}`, entry.detail ?? "");
-		else if (level === "debug") console.debug(`[yt-dlp] ${message}`, entry.detail ?? "");
+		if (level === "error") console.error(`[yt-dlp interface] ${message}`, entry.detail ?? "");
+		else if (level === "debug") console.debug(`[yt-dlp interface] ${message}`, entry.detail ?? "");
 		this.emit(entry);
 	}
 

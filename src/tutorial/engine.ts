@@ -104,7 +104,7 @@ export class TutorialEngine {
 		if (offers.length === 0) return;
 		const frag = document.createDocumentFragment();
 		const wrap = frag.createDiv({ cls: "ytdlp-offer" });
-		wrap.createDiv({ cls: "ytdlp-offer-title", text: offers.length === 1 ? "yt-dlp has something new" : "yt-dlp has new features" });
+		wrap.createDiv({ cls: "ytdlp-offer-title", text: offers.length === 1 ? "yt-dlp interface has something new" : "yt-dlp interface has new features" });
 		const notice = new Notice(frag, 0);
 		for (const o of offers) {
 			const row = wrap.createDiv({ cls: "ytdlp-offer-row" });

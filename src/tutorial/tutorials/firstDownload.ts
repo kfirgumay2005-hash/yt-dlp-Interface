@@ -8,11 +8,11 @@ export const firstDownloadTutorial: TutorialDef = {
 	id: "first-download",
 	title: "Your first download",
 	version: 1,
-	description: "The yt-dlp panel: paste a link, pick a preset and download; then watch it in the queue.",
+	description: "The yt-dlp interface panel: paste a link, pick a preset and download; then watch it in the queue.",
 	steps: [
 		{
-			title: "The yt-dlp panel",
-			body: "This panel is where downloads start. Open it any time with the download icon in the ribbon, or the command “Open the yt-dlp panel”.",
+			title: "The yt-dlp interface panel",
+			body: "This panel is where downloads start. Open it any time with the download icon in the ribbon, or the command “Open the yt-dlp interface panel”.",
 			prepare: async (p) => {
 				await p.openPanel("download");
 			},

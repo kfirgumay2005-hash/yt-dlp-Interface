@@ -44,7 +44,7 @@ export class DownloadCancelledError extends Error {
 	}
 }
 
-const USER_AGENT = "obsidian-yt-dlp-plugin";
+const USER_AGENT = "ytdlpinterface";
 
 function isCertError(e: unknown): boolean {
 	const code = (e as NodeJS.ErrnoException)?.code ?? "";

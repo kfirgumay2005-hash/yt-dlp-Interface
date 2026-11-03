@@ -1,5 +1,5 @@
 /**
- * The "yt-dlp" side panel: a tab bar (Download, Search, Queue, Library, Hosts, Log) and the
+ * The "yt-dlp interface" side panel: a tab bar (Download, Search, Queue, Library, Hosts, Log) and the
  * active tab's content. Tabs are small classes that render into the panel and clean up after.
  */
 
@@ -51,7 +51,7 @@ export class YtDlpView extends ItemView {
 	}
 
 	override getDisplayText(): string {
-		return "yt-dlp";
+		return "yt-dlp interface";
 	}
 
 	override getIcon(): string {

@@ -28,7 +28,7 @@ function fakeFs(files: string[], win = true): FsProbe {
 }
 
 const LOCAL = "C:\\Users\\kfir\\AppData\\Local";
-const BIN = "C:\\Vault\\.obsidian\\plugins\\yt-dlp\\bin";
+const BIN = "C:\\Vault\\.obsidian\\plugins\\ytdlpinterface\\bin";
 
 function winCtx(files: string[], extra: Partial<SearchContext> = {}): SearchContext {
 	return {
@@ -121,9 +121,9 @@ test("macOS: Homebrew and ~/.deno/bin", () => {
 		platform: "darwin",
 		env: { PATH: "/usr/bin:/bin" },
 		homeDir: "/Users/k",
-		binDir: "/v/.obsidian/plugins/yt-dlp/bin",
+		binDir: "/v/.obsidian/plugins/ytdlpinterface/bin",
 		registryPathDirs: [],
-		fs: fakeFs(["/opt/homebrew/bin/ffmpeg", "/Users/k/.deno/bin/deno", "/v/.obsidian/plugins/yt-dlp/bin/yt-dlp"], false),
+		fs: fakeFs(["/opt/homebrew/bin/ffmpeg", "/Users/k/.deno/bin/deno", "/v/.obsidian/plugins/ytdlpinterface/bin/yt-dlp"], false),
 	};
 	assert.equal(findCandidates("ffmpeg", "", ctx)[0].path, "/opt/homebrew/bin/ffmpeg");
 	assert.equal(findCandidates("deno", "", ctx)[0].path, "/Users/k/.deno/bin/deno");
@@ -137,8 +137,8 @@ test("nothing found returns empty list", () => {
 import { toolManagerOf } from "../src/core/toolCandidates.ts";
 
 test("who manages a tool", () => {
-	const bin = "C:/Vault/.obsidian/plugins/yt-dlp/bin";
-	assert.equal(toolManagerOf("C:/Vault/.obsidian/plugins/yt-dlp/bin/yt-dlp.exe", "bin", bin, "win32"), "plugin");
+	const bin = "C:/Vault/.obsidian/plugins/ytdlpinterface/bin";
+	assert.equal(toolManagerOf("C:/Vault/.obsidian/plugins/ytdlpinterface/bin/yt-dlp.exe", "bin", bin, "win32"), "plugin");
 	assert.equal(toolManagerOf("C:/Users/k/AppData/Local/Microsoft/WinGet/Packages/Gyan.FFmpeg_x/bin/ffmpeg.exe", "common", bin, "win32"), "winget");
 	assert.equal(toolManagerOf("C:/Users/k/scoop/shims/ffmpeg.exe", "common", bin, "win32"), "scoop");
 	assert.equal(toolManagerOf("D:/tools/yt-dlp.exe", "explicit", bin, "win32"), "user");

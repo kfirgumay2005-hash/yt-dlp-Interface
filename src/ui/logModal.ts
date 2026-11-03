@@ -9,7 +9,7 @@ export class LogModal extends Modal {
 
 	override onOpen(): void {
 		this.modalEl.addClass("ytdlp-log-modal");
-		this.titleEl.setText("yt-dlp log");
+		this.titleEl.setText("yt-dlp interface log");
 		const pre = this.contentEl.createEl("pre", { cls: "ytdlp-log-pre" });
 		pre.setText(log.getEntries().map(formatLogEntry).join("\n") || "The log is empty.");
 		const footer = this.contentEl.createDiv({ cls: "ytdlp-modal-footer" });

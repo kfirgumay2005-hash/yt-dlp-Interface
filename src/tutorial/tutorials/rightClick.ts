@@ -8,7 +8,7 @@ export const rightClickTutorial: TutorialDef = {
 	steps: [
 		{
 			title: "Right-click a link",
-			body: "In any note, right-click a video link — a plain URL, a [text](url) link or an embed, in editing or reading view. The yt-dlp items appear in the menu.",
+			body: "In any note, right-click a video link — a plain URL, a [text](url) link or an embed, in editing or reading view. The yt-dlp interface items appear in the menu.",
 		},
 		{
 			title: "The menu items",
