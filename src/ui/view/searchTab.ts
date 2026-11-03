@@ -145,7 +145,18 @@ export class SearchTab implements PanelTab {
 		btn("download", "Download", () => void this.plugin.downloads.startDownloads([{ url: r.url, title: r.title, thumbnail: r.thumbnail, duration: r.duration, channel: r.channel }]), true);
 		btn("sliders-horizontal", "Options…", () => new OptionsModal(this.plugin, { urls: [r.url], title: r.title }).open());
 		btn("link", "Insert link", () => this.insertLink(md));
+		btn("hard-drive-download", "Save offline", () => void this.saveOffline(r));
 		btn("external-link", "Open", () => window.open(r.url));
+	}
+
+	/** Separate video + audio files, inserted as a yt-dlp-offline block at the cursor (if a note is open). */
+	private async saveOffline(r: SearchResult): Promise<void> {
+		const ed = this.plugin.app.workspace.activeEditor;
+		const cur = ed?.editor?.getCursor();
+		const note = ed?.file ? { path: ed.file.path, mode: cur ? ("cursor" as const) : ("append" as const), line: cur?.line, ch: cur?.ch } : undefined;
+		await this.plugin.downloads.startDownloads([
+			{ url: r.url, title: r.title, thumbnail: r.thumbnail, duration: r.duration, channel: r.channel, overrides: { offline: { height: this.plugin.settings.offlineQuality } }, note },
+		]);
 	}
 
 	private insertLink(md: string): void {

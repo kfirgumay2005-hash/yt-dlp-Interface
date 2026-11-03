@@ -8,6 +8,7 @@ import { MarkdownView, Notice, normalizePath, TFile, TFolder } from "obsidian";
 import { sanitizeFileName, sanitizeFolderPath, uniqueFileName } from "../core/filenames.ts";
 import type { DownloadJob } from "../core/jobs.ts";
 import { log } from "../core/log.ts";
+import { renderOfflineBlock, splitOfflineFiles } from "../core/offlineBlock.ts";
 import { appendBlock, insertAt, isoDate, linkSafeVars, renderTemplate, replaceNearest, type TemplateVars } from "../core/templates.ts";
 import { formatDuration } from "../core/timecode.ts";
 import type YtDlpPlugin from "../main.ts";
@@ -77,7 +78,15 @@ export class NoteIntegration {
 		}
 		const v = linkSafeVars(this.vars(job, note.path));
 		const s = this.plugin.settings;
-		const text = renderTemplate(target.mode === "replace" ? s.replaceTemplate : s.insertTemplate, v);
+		let text = renderTemplate(target.mode === "replace" ? s.replaceTemplate : s.insertTemplate, v);
+		if (job.overrides.offline) {
+			const { video, audio } = splitOfflineFiles(job.files);
+			if (!video) {
+				new Notice("The offline copy has no video file, so the note wasn't changed.");
+				return;
+			}
+			text = renderOfflineBlock({ title: job.title ?? "", video, audio: audio ?? "", source: job.url });
+		}
 		const transform = (doc: string): string => {
 			if (target.mode === "replace" && target.linkText) {
 				const replaced = replaceNearest(doc, target.linkText, text, target.line ?? 0);

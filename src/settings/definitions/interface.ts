@@ -1,6 +1,6 @@
 import { DEFAULT_VIDEO_SITES } from "../../core/urls.ts";
 import { dropdown, number, textArea, toggle } from "../controls.ts";
-import type { SettingDef } from "../registry.ts";
+import { defineSettings, type SettingDef } from "../registry.ts";
 
 export const interfaceSettings: SettingDef[] = [
 	dropdown("contextMenuScope", {
@@ -20,6 +20,70 @@ export const interfaceSettings: SettingDef[] = [
 		keywords: ["sites", "domains", "youtube", "vimeo", "tiktok", "instagram", "twitch", "soundcloud", "twitter", "x.com", "reddit", "facebook"],
 		rows: 6,
 	}),
+	toggle("renderPlayer", {
+		category: "interface",
+		name: "Render YouTube links as players",
+		desc: "A YouTube link on its own line (or a ![caption](YouTube link) embed) becomes a native player in Reading view and Live Preview, with quality, speed, picture-in-picture and keyboard shortcuts. Streams are fetched with yt-dlp when you press play.",
+		keywords: ["player", "embed", "video", "inline", "play", "watch", "iframe", "native"],
+		onChange: (p) => p.app.workspace.updateOptions(),
+	}),
+	...defineSettings([
+		{
+			id: "playerQuality",
+			category: "interface",
+			name: "Player quality",
+			desc: "Highest quality the in-note player starts with (you can switch while watching).",
+			keys: ["playerQuality"],
+			keywords: ["player", "quality", "resolution", "720p", "1080p", "stream"],
+			render: ({ plugin, setting }) => {
+				setting.addDropdown((d) => {
+					for (const h of [2160, 1440, 1080, 720, 480, 360]) d.addOption(String(h), `${h}p`);
+					d.setValue(String(plugin.settings.playerQuality)).onChange(async (v) => {
+						plugin.settings.playerQuality = Number(v);
+						await plugin.saveSettings();
+					});
+				});
+			},
+		},
+		{
+			id: "offlineQuality",
+			category: "interface",
+			name: "Offline copy quality",
+			desc: "“Save offline” keeps the video and the audio as two files (no ffmpeg needed), up to this height, and replaces the link with an offline player.",
+			keys: ["offlineQuality"],
+			keywords: ["offline", "save", "copy", "quality", "local"],
+			render: ({ plugin, setting }) => {
+				setting.addDropdown((d) => {
+					for (const h of [2160, 1440, 1080, 720, 480, 360]) d.addOption(String(h), `${h}p`);
+					d.setValue(String(plugin.settings.offlineQuality)).onChange(async (v) => {
+						plugin.settings.offlineQuality = Number(v);
+						await plugin.saveSettings();
+					});
+				});
+			},
+		},
+		{
+			id: "playerVolume",
+			category: "interface",
+			name: "Player volume",
+			desc: "Remembered from the last time you changed it in a player.",
+			keys: ["playerVolume", "playerMuted"],
+			keywords: ["volume", "mute", "sound", "player"],
+			render: ({ plugin, setting }) => {
+				setting.addSlider((sl) =>
+					sl
+						.setLimits(0, 1, 0.05)
+						.setValue(plugin.settings.playerVolume)
+						.setDynamicTooltip()
+						.onChange(async (v) => {
+							plugin.settings.playerVolume = v;
+							plugin.settings.playerMuted = v === 0;
+							await plugin.saveSettings();
+						}),
+				);
+			},
+		},
+	]),
 	toggle("showRibbon", {
 		category: "interface",
 		name: "Ribbon icon",

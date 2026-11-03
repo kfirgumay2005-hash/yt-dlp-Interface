@@ -66,3 +66,5 @@ export class Keymap {
 }
 export class Events {}
 export class Vault {}
+export const editorInfoField = {};
+export const editorLivePreviewField = {};

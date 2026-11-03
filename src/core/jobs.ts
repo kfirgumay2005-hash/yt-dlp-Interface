@@ -67,6 +67,8 @@ export interface JobOverrides {
 	clip?: ClipRange;
 	gif?: GifOptions;
 	extraArgs?: string;
+	/** "Save offline": separate video and audio files (no ffmpeg), for the yt-dlp-offline block. */
+	offline?: { height: number };
 }
 
 export interface JobProgress {

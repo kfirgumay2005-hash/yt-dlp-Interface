@@ -144,6 +144,28 @@ export function subtitleArgs(s: SubtitleOptions, langsOverride?: string): string
 	return a;
 }
 
+/**
+ * "Save offline": the video and the audio as two separate files (comma in -f downloads both
+ * formats), named "<title>.video.mp4" and "<title>.audio.m4a". No merging, so no ffmpeg needed.
+ */
+export function offlineFormat(height: number): string {
+	const h = height > 0 ? `[height<=${height}]` : "";
+	return `bv*${h}[ext=mp4]/bv*${h},ba[ext=m4a]/ba`;
+}
+
+export const OFFLINE_TEMPLATE = "%(title)s%(height&.video|.audio)s.%(ext)s";
+
+function offlineArgs(input: BuildInput, base: string[]): string[] {
+	const a = [...base];
+	a.push("-f", offlineFormat(input.overrides.offline!.height), "-P", input.tempDir, "-o", OFFLINE_TEMPLATE);
+	if (!input.download.keepUploadDate) a.push("--no-mtime");
+	if (input.platform === "win32") a.push("--windows-filenames");
+	a.push("--trim-filenames", "180");
+	a.push(...rawArgs(input.network.extraArgs, "Extra arguments"));
+	a.push("--", input.url);
+	return a;
+}
+
 /** The full argument list for a download. */
 export function buildDownloadArgs(input: BuildInput): string[] {
 	const { preset, overrides: o, download: d } = input;
@@ -170,6 +192,8 @@ export function buildDownloadArgs(input: BuildInput): string[] {
 		a.push("--no-playlist");
 	}
 	a.push(...networkArgs(input.network));
+
+	if (o.offline) return offlineArgs(input, a);
 
 	const height = effectiveHeight(preset, o, d.maxHeight);
 	const container = effectiveContainer(preset, o, d.container);

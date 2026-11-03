@@ -100,6 +100,11 @@ export interface YtDlpSettings {
 	showStatusBar: boolean;
 	contextMenuScope: "all" | "video-sites";
 	videoSites: string;
+	renderPlayer: boolean;
+	playerQuality: number;
+	playerVolume: number;
+	playerMuted: boolean;
+	offlineQuality: number;
 
 	// Hosts file (Windows)
 	hostGroups: HostGroup[];
@@ -180,6 +185,11 @@ export const DEFAULT_SETTINGS: YtDlpSettings = {
 	showRibbon: true,
 	showStatusBar: true,
 	contextMenuScope: "video-sites",
+	renderPlayer: false,
+	playerQuality: 720,
+	playerVolume: 0.8,
+	playerMuted: false,
+	offlineQuality: 720,
 	videoSites: DEFAULT_VIDEO_SITES.join("\n"),
 
 	hostGroups: [{ name: "YouTube", hosts: [...YOUTUBE_HOSTS] }],
@@ -217,6 +227,8 @@ export const NUMBER_RANGES: Partial<Record<SettingKey, { min: number; max: numbe
 	episodePadding: { min: 1, max: 6 },
 	searchResults: { min: 5, max: 50 },
 	hostsBackupsKeep: { min: 1, max: 200 },
+	playerQuality: { min: 144, max: 4320 },
+	offlineQuality: { min: 144, max: 4320 },
 };
 
 export function sanitizeSettings(s: YtDlpSettings): YtDlpSettings {
@@ -230,6 +242,8 @@ export function sanitizeSettings(s: YtDlpSettings): YtDlpSettings {
 		if (typeof v !== "number" || !Number.isFinite(v)) out[k] = defaults[k];
 		else out[k] = Math.min(r!.max, Math.max(r!.min, Math.round(v)));
 	}
+	const vol = Number(out.playerVolume);
+	out.playerVolume = Number.isFinite(vol) ? Math.min(1, Math.max(0, vol)) : defaults.playerVolume;
 	const deleted = Array.isArray(out.deletedBuiltinPresets) ? (out.deletedBuiltinPresets as unknown[]).filter((x): x is string => typeof x === "string") : [];
 	out.deletedBuiltinPresets = deleted;
 	out.presets = reconcilePresets(out.presets, deleted);

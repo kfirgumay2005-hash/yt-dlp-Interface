@@ -107,7 +107,10 @@ export class DownloadService {
 
 		// 1. Tools (lazy setup).
 		const needed = new Set<"yt-dlp" | "ffmpeg">();
-		presets.forEach((p, i) => requiredTools(p, { subtitlesEmbed: !!(requests[i].overrides?.subtitles ?? s.subtitlesEnabled) }).forEach((t) => needed.add(t)));
+		presets.forEach((p, i) => {
+			if (requests[i].overrides?.offline) needed.add("yt-dlp");
+			else requiredTools(p, { subtitlesEmbed: !!(requests[i].overrides?.subtitles ?? s.subtitlesEnabled) }).forEach((t) => needed.add(t));
+		});
 		const req = [...needed];
 		const reason = req.includes("ffmpeg")
 			? "This download needs yt-dlp, and ffmpeg to merge video and audio or convert the file."

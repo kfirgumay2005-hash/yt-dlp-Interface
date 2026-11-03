@@ -16,6 +16,7 @@ import { registerFillTitles } from "./fillTitlesCommand.ts";
 import { HostsController } from "./hosts/hostsController.ts";
 import { HostsService } from "./hosts/hostsService.ts";
 import { registerHostsCommands, registerHostsUi } from "./hosts/hostsUi.ts";
+import { registerPlayer } from "./player/render.ts";
 import { SearchTab } from "./ui/view/searchTab.ts";
 import { LibraryTab } from "./ui/view/libraryTab.ts";
 import { registerSeriesMode } from "./ui/view/series.ts";
@@ -132,6 +133,7 @@ export default class YtDlpPlugin extends Plugin {
 		registerFillTitles(this);
 		if (HostsService.supported()) this.hosts = new HostsController(this);
 		registerHostsCommands(this);
+		registerPlayer(this);
 
 		this.app.workspace.onLayoutReady(() => void this.afterLayoutReady());
 	}
