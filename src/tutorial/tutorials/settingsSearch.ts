@@ -1,5 +1,4 @@
 import type { TutorialDef } from "../types.ts";
-import { nativeSettings } from "../../settings/nativeSettings.ts";
 
 function searchInput(): HTMLInputElement | null {
 	return document.querySelector<HTMLInputElement>(".ytdlp-settings-search");
@@ -10,8 +9,6 @@ export const settingsSearchTutorial: TutorialDef = {
 	title: "Settings search",
 	version: 1,
 	description: "Find any setting by typing part of its name, description or a related word.",
-	// Obsidian 1.13+ has its own settings search (the welcome tour points at it).
-	isAvailable: () => !nativeSettings(),
 	steps: [
 		{
 			title: "Search box",

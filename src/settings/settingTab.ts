@@ -6,7 +6,6 @@ import type YtDlpPlugin from "../main.ts";
 import { confirm } from "../ui/confirmModal.ts";
 import { CATEGORIES, CATEGORY_NAMES, CATEGORY_ORDER, categoryInfo, type CategoryId } from "./categories.ts";
 import { ALL_SETTINGS } from "./definitions/index.ts";
-import { buildSettingDefinitions, nativeSettings, updateNativeTab } from "./nativeSettings.ts";
 import { visibleDefs, type SettingDef } from "./registry.ts";
 
 function highlighted(text: string, ranges: readonly Range[]): DocumentFragment {
@@ -54,18 +53,12 @@ export class YtDlpSettingTab extends PluginSettingTab {
 	}
 
 	/**
-	 * Obsidian 1.13+: the tab is drawn natively from these (one page per category) and every setting
-	 * shows up in Obsidian's settings search. Older versions call display() instead.
+	 * Obsidian 1.13+ draws a tab natively when this returns definitions. This tab keeps its own
+	 * layout (category bar, its own search across every setting, tutorial targets), so it returns
+	 * none and Obsidian calls display() on every version.
 	 */
 	override getSettingDefinitions(): SettingDefinitionItem[] {
-		if (!nativeSettings()) return [];
-		return buildSettingDefinitions({
-			plugin: this.plugin,
-			categories: () => this.categories(),
-			defsOf: (id) => this.defs().filter((d) => d.category === id),
-			resetCategory: (id, keys) => this.resetCategory(id, keys),
-			rerender: () => updateNativeTab(this),
-		});
+		return [];
 	}
 
 	override display(): void {
@@ -267,7 +260,6 @@ export class YtDlpSettingTab extends PluginSettingTab {
 		await this.plugin.saveSettings();
 		await this.plugin.onSettingsReset(keys);
 		new Notice(`${categoryInfo(id).name} settings reset.`);
-		if (nativeSettings()) updateNativeTab(this);
-		else this.refresh();
+		this.refresh();
 	}
 }

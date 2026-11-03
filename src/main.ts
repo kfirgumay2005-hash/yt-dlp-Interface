@@ -26,8 +26,6 @@ import { OptionsModal } from "./ui/optionsModal.ts";
 import { DownloadService } from "./download/service.ts";
 import type { CategoryId } from "./settings/categories.ts";
 import { YtDlpSettingTab } from "./settings/settingTab.ts";
-import { categoryInfo } from "./settings/categories.ts";
-import { focusObsidianSettingsSearch, nativeSettings, openCategoryPage } from "./settings/nativeSettings.ts";
 import { DETECT_ORDER, ToolManager } from "./tools/toolManager.ts";
 import { ToolService } from "./tools/toolService.ts";
 import { TutorialEngine } from "./tutorial/engine.ts";
@@ -263,20 +261,6 @@ export default class YtDlpPlugin extends Plugin {
 		const modal = (this.app as unknown as { setting?: AppSettingModal }).setting;
 		if (!modal) return;
 		const showing = modal.activeTab === this.settingTab && !!this.settingTab.containerEl.isConnected;
-		if (nativeSettings()) {
-			// Obsidian draws the tab: reopen it at its start, then enter the category page.
-			modal.open();
-			modal.openTabById(this.manifest.id);
-			const wait = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
-			if (opts.category) {
-				const name = categoryInfo(opts.category).name;
-				for (let i = 0; i < 20 && !openCategoryPage(name); i++) await wait(50);
-			} else if (opts.search !== undefined && opts.search !== false) {
-				await wait(50);
-				focusObsidianSettingsSearch(typeof opts.search === "string" ? opts.search : undefined);
-			}
-			return;
-		}
 		if (!showing) {
 			modal.open();
 			modal.openTabById(this.manifest.id);

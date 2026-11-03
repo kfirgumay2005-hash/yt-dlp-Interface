@@ -1,10 +1,9 @@
 import type { TutorialDef } from "../types.ts";
-import { categoryNav, settingsSearchBox, showCategoryList } from "../targets.ts";
 
 export const welcomeTutorial: TutorialDef = {
 	id: "welcome",
 	title: "Welcome & setup",
-	version: 3,
+	version: 2,
 	firstRun: true,
 	description: "Where the tools live, how to use your own yt-dlp.exe, and where to find everything else.",
 	steps: [
@@ -14,9 +13,9 @@ export const welcomeTutorial: TutorialDef = {
 		},
 		{
 			title: "Settings are grouped",
-			body: "Settings are split into categories. Tools is where yt-dlp, ffmpeg, deno and Python are set up.",
-			prepare: showCategoryList("tools"),
-			target: categoryNav("tools"),
+			body: "Settings are split into categories on the left. Tools is where yt-dlp, ffmpeg, deno and Python are set up.",
+			prepare: (p) => p.openSettings({ category: "tools" }),
+			target: '[data-ytdlp-category-nav="tools"]',
 		},
 		{
 			title: "Is yt-dlp installed?",
@@ -47,14 +46,14 @@ export const welcomeTutorial: TutorialDef = {
 		{
 			title: "Search every setting",
 			body: "Type here to search across all categories at once, for example “path” or “log”.",
-			prepare: (p) => p.openSettings({ search: true }),
-			target: settingsSearchBox,
+			prepare: (p) => p.openSettings({ category: "tools" }),
+			target: ".ytdlp-settings-search",
 		},
 		{
 			title: "Tutorials any time",
 			body: "Every feature has a short tour like this one. Start or replay them from Tutorials, or with the command “Start tutorial…”.",
-			prepare: showCategoryList("tutorials"),
-			target: categoryNav("tutorials"),
+			prepare: (p) => p.openSettings({ category: "tutorials" }),
+			target: '[data-ytdlp-category-nav="tutorials"]',
 		},
 	],
 };
