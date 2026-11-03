@@ -53,6 +53,9 @@ export interface YtDlpSettings {
 	subtitlesEnabled: boolean;
 	subtitlesAuto: boolean;
 	subtitleLangs: string;
+	subtitlesCleanup: boolean;
+	embedSubtitles: boolean;
+	keepSrt: boolean;
 
 	// Folders
 	destinationMode: DestinationMode;
@@ -123,6 +126,9 @@ export const DEFAULT_SETTINGS: YtDlpSettings = {
 	subtitlesEnabled: false,
 	subtitlesAuto: true,
 	subtitleLangs: "en",
+	subtitlesCleanup: true,
+	embedSubtitles: true,
+	keepSrt: false,
 
 	destinationMode: "attachments",
 	customFolder: "Media",

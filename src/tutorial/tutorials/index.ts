@@ -6,8 +6,10 @@
 import type { TutorialDef } from "../types.ts";
 import { firstDownloadTutorial } from "./firstDownload.ts";
 import { rightClickTutorial } from "./rightClick.ts";
+import { clipsTutorial } from "./clips.ts";
+import { subtitlesTutorial } from "./subtitles.ts";
 import { settingsSearchTutorial } from "./settingsSearch.ts";
 import { updatesTutorial } from "./updates.ts";
 import { welcomeTutorial } from "./welcome.ts";
 
-export const ALL_TUTORIALS: TutorialDef[] = [welcomeTutorial, firstDownloadTutorial, rightClickTutorial, updatesTutorial, settingsSearchTutorial];
+export const ALL_TUTORIALS: TutorialDef[] = [welcomeTutorial, firstDownloadTutorial, rightClickTutorial, clipsTutorial, subtitlesTutorial, updatesTutorial, settingsSearchTutorial];

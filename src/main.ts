@@ -8,6 +8,7 @@ import type { ToolId } from "./core/toolCandidates.ts";
 import { markAllKnown, tutorialsToOffer } from "./core/tutorialProgress.ts";
 import { registerCommands } from "./commands.ts";
 import { NoteIntegration } from "./download/noteIntegration.ts";
+import { gifPostProcessor, subtitlePostProcessor } from "./download/postprocess.ts";
 import { registerNoteCommands } from "./noteCommands.ts";
 import { registerMenus } from "./ui/menus.ts";
 import { OptionsModal } from "./ui/optionsModal.ts";
@@ -99,6 +100,7 @@ export default class YtDlpPlugin extends Plugin {
 		this.panelForm = defaultForm(this);
 		this.notes = new NoteIntegration(this);
 		this.downloads.onDone.push((job) => this.notes.afterDownload(job));
+		this.downloads.engine.postProcessors.push(subtitlePostProcessor(this), gifPostProcessor(this));
 		this.tutorials = new TutorialEngine(this, ALL_TUTORIALS);
 		this.settingTab = new YtDlpSettingTab(this.app, this);
 		this.addSettingTab(this.settingTab);
