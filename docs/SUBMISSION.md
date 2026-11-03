@@ -7,7 +7,7 @@ opening the pull request.
 
 - [x] Public GitHub repo: `kfirgumay2005-hash/yt-dlp-Interface` (create it and push `main`).
 - [x] `README.md` explains what the plugin does, how to use it, and discloses network use.
-- [x] `LICENSE` (MIT, © Kfir Harel Gumai).
+- [x] `LICENSE` (MIT, © KfirG).
 - [x] `manifest.json` in the repo root.
 - [ ] At least one screenshot in `docs/screenshots/` and referenced in the README (placeholders are there).
 

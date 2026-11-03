@@ -174,4 +174,4 @@ See `CLAUDE.md` for the project's standing rules.
 
 ## License
 
-[MIT](LICENSE) © Kfir Harel Gumai
+[MIT](LICENSE) © KfirG
