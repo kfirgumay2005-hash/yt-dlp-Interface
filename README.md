@@ -53,12 +53,12 @@ Open *Settings → Community plugins → Browse*, search for **yt-dlp interface*
 ### With BRAT (beta versions)
 
 1. Install the **BRAT** plugin from the community plugins.
-2. In BRAT, choose *Add beta plugin* and enter `kfirgumay2005-hash/ytdlpinterface`.
+2. In BRAT, choose *Add beta plugin* and enter `kfirgumay2005-hash/yt-dlp-Interface`.
 3. Enable **yt-dlp interface** under *Community plugins*.
 
 ### Manually
 
-1. Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/kfirgumay2005-hash/ytdlpinterface/releases/latest).
+1. Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/kfirgumay2005-hash/yt-dlp-Interface/releases/latest).
 2. Put them in `<your vault>/.obsidian/plugins/ytdlpinterface/`.
 3. Reload Obsidian and enable **yt-dlp interface** under *Community plugins*.
 

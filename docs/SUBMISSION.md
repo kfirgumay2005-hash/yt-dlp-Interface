@@ -5,7 +5,7 @@ opening the pull request.
 
 ## Repository
 
-- [x] Public GitHub repo: `kfirgumay2005-hash/ytdlpinterface` (create it and push `main`).
+- [x] Public GitHub repo: `kfirgumay2005-hash/yt-dlp-Interface` (create it and push `main`).
 - [x] `README.md` explains what the plugin does, how to use it, and discloses network use.
 - [x] `LICENSE` (MIT, © Kfir Harel Gumai).
 - [x] `manifest.json` in the repo root.
@@ -16,7 +16,7 @@ opening the pull request.
 - [x] `id`: `ytdlpinterface` — lowercase, letters/digits/dashes, doesn't contain "obsidian", doesn't end with "plugin", and no other community plugin uses it (checked against `community-plugins.json`).
 - [x] `name`: `yt-dlp interface` — no "Obsidian" in the name.
 - [x] `description`: under 250 characters, ends with a period, doesn't start with "This plugin", no "Obsidian".
-- [x] `author`: Kfir Harel Gumai; `authorUrl`: https://github.com/kfirgumay2005-hash
+- [x] `author`: KfirG; `authorUrl`: https://github.com/kfirgumay2005-hash
 - [x] `isDesktopOnly: true` (uses Node and Electron APIs: child processes, file system).
 - [x] `minAppVersion`: 1.7.2 (uses `onUserEnable`; everything else is older API).
 - [ ] Optional `fundingUrl`.
@@ -51,9 +51,9 @@ opening the pull request.
    {
      "id": "ytdlpinterface",
      "name": "yt-dlp interface",
-     "author": "Kfir Harel Gumai",
+     "author": "KfirG",
      "description": "Download video and audio from YouTube and many other sites with yt-dlp, right from your notes.",
-     "repo": "kfirgumay2005-hash/ytdlpinterface"
+     "repo": "kfirgumay2005-hash/yt-dlp-Interface"
    }
    ```
 

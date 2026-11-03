@@ -1,10 +1,10 @@
 {
-  "id": "ytdlpinterface",
-  "name": "yt-dlp interface",
-  "version": "0.1.0",
-  "minAppVersion": "1.7.2",
-  "description": "Download video and audio from YouTube and many other sites with yt-dlp, right from your notes.",
-  "author": "Kfir Harel Gumai",
-  "authorUrl": "https://github.com/kfirgumay2005-hash",
-  "isDesktopOnly": true
+	"id": "ytdlpinterface",
+	"name": "yt-dlp Interface",
+	"version": "0.1.0",
+	"minAppVersion": "1.7.2",
+	"description": "Download video and audio from YouTube and many other sites with yt-dlp, right from your notes.",
+	"author": "KfirG",
+	"authorUrl": "https://github.com/kfirgumay2005-hash",
+	"isDesktopOnly": true
 }
