@@ -12,8 +12,9 @@ import { seriesTutorial } from "./series.ts";
 import { searchLibraryTutorial } from "./searchLibrary.ts";
 import { hostsTutorial } from "./hosts.ts";
 import { playerTutorial } from "./player.ts";
+import { pluginFoldersTutorial } from "./pluginFolders.ts";
 import { settingsSearchTutorial } from "./settingsSearch.ts";
 import { updatesTutorial } from "./updates.ts";
 import { welcomeTutorial } from "./welcome.ts";
 
-export const ALL_TUTORIALS: TutorialDef[] = [welcomeTutorial, firstDownloadTutorial, rightClickTutorial, clipsTutorial, seriesTutorial, subtitlesTutorial, searchLibraryTutorial, updatesTutorial, hostsTutorial, playerTutorial, settingsSearchTutorial];
+export const ALL_TUTORIALS: TutorialDef[] = [welcomeTutorial, firstDownloadTutorial, rightClickTutorial, clipsTutorial, seriesTutorial, subtitlesTutorial, searchLibraryTutorial, updatesTutorial, hostsTutorial, playerTutorial, settingsSearchTutorial, pluginFoldersTutorial];

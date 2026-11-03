@@ -93,8 +93,37 @@ export class HostsManager {
 		const backups = tools.createEl("button", { text: "Backups…" });
 		backups.addEventListener("click", () => new BackupsModal(this.plugin.app, this.ctl).open());
 		const flush = tools.createEl("button", { text: "Flush DNS" });
-		flush.addEventListener("click", async () => new Notice((await this.ctl.service.flushDns()) ? "DNS cache flushed." : "Couldn't flush the DNS cache."));
+		flush.addEventListener("click", () => void this.run(() => this.ctl.flushDns()));
 		el.createDiv({ cls: "ytdlp-muted", text: `File: ${this.ctl.service.hostsPath}. Every change asks for administrator permission (a Windows prompt) and backs the file up first.` });
+		this.paintIcs(el);
+	}
+
+	/** hosts.ics: a second file Windows reads; blocks there survive unblocking in the hosts file. */
+	private paintIcs(el: HTMLElement): void {
+		const ics = this.ctl.service.ics;
+		const box = el.createDiv({ cls: "ytdlp-hosts-ics" });
+		box.dataset.ytdlpHostsIcs = "true";
+		if (ics?.youtubeBlocked.length) {
+			box.createDiv({
+				cls: "ytdlp-banner is-warning",
+				text: `hosts.ics also blocks ${ics.youtubeBlocked.join(", ")}. Unblocking here doesn't remove that — reset hosts.ics below.`,
+			});
+		}
+		const row = box.createDiv({ cls: "ytdlp-hosts-ics-row" });
+		const info = row.createDiv({ cls: "ytdlp-hosts-ics-info" });
+		info.createDiv({ cls: "ytdlp-hosts-ics-title", text: "Reset hosts.ics" });
+		info.createDiv({
+			cls: "ytdlp-muted",
+			text: "Already unblocked YouTube but the warning or the block still appears? Windows also reads hosts.ics, next to the hosts file, and blocks written there stay. This erases all content of hosts.ics (a copy goes to the backups folder first).",
+		});
+		info.createDiv({
+			cls: "ytdlp-muted",
+			text: !ics || !ics.exists ? "hosts.ics doesn't exist on this PC — nothing to reset." : ics.size === 0 ? "hosts.ics is empty." : `hosts.ics: ${ics.entries} active ${ics.entries === 1 ? "entry" : "entries"}.`,
+		});
+		const btn = row.createEl("button", { text: "Reset hosts.ics…", cls: ics?.youtubeBlocked.length ? "mod-warning" : "" });
+		btn.dataset.ytdlpHostsIcsReset = "true";
+		btn.disabled = !ics?.exists || ics.size === 0;
+		btn.addEventListener("click", () => void this.run(() => this.ctl.resetIcs()));
 	}
 
 	private paintAdd(el: HTMLElement): void {

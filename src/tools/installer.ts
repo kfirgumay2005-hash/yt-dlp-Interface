@@ -74,12 +74,16 @@ async function findFile(root: string, baseName: string, depth = 4): Promise<stri
 }
 
 export class Installer {
-	readonly binDir: string;
+	private getBinDir: () => string;
 	private gh: GitHubApi;
 
-	constructor(binDir: string, gh: GitHubApi) {
-		this.binDir = binDir;
+	constructor(getBinDir: () => string, gh: GitHubApi) {
+		this.getBinDir = getBinDir;
 		this.gh = gh;
+	}
+
+	get binDir(): string {
+		return this.getBinDir();
 	}
 
 	/** Remove leftovers of interrupted installs and replaced executables. */

@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+	icsBackupName,
+	icsSummary,
 	addHost,
 	backupName,
 	backupsToPrune,
@@ -105,4 +107,13 @@ test("backup names and pruning", () => {
 	const names = ["hosts-20261101-000000", "hosts-20261103-000000", "hosts-20261102-000000", "other.txt"];
 	assert.deepEqual(backupsToPrune(names, 2), ["hosts-20261101-000000"]);
 	assert.deepEqual(backupsToPrune(names, 5), []);
+});
+
+test("hosts.ics summary and backup name", () => {
+	const s = icsSummary("# ICS\r\n192.168.137.1 mypc.mshome.net\r\n127.0.0.1 youtube.com www.youtube.com\r\n# 127.0.0.1 m.youtube.com\r\n", ["youtube.com", "m.youtube.com", "www.youtube.com"]);
+	assert.equal(s.entries, 2);
+	assert.deepEqual(s.blocked, ["youtube.com", "www.youtube.com"]);
+	assert.deepEqual(icsSummary("", ["youtube.com"]), { entries: 0, blocked: [] });
+	assert.equal(icsBackupName(new Date(2026, 10, 3, 9, 5, 7)), "hosts.ics-20261103-090507");
+	assert.deepEqual(backupsToPrune(["hosts.ics-20261103-090507", "hosts-20261103-090507"], 0), ["hosts-20261103-090507"]);
 });

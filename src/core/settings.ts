@@ -71,6 +71,10 @@ export interface YtDlpSettings {
 	seriesFolder: string;
 	episodePadding: number;
 	seriesIncludeTitle: boolean;
+	/** Plugin-created folders; empty = default (see core/folders.ts). */
+	toolsFolder: string;
+	hostsBackupFolder: string;
+	tempFolder: string;
 
 	// Search
 	searchResults: number;
@@ -161,6 +165,9 @@ export const DEFAULT_SETTINGS: YtDlpSettings = {
 	seriesFolder: "Series",
 	episodePadding: 5,
 	seriesIncludeTitle: false,
+	toolsFolder: "",
+	hostsBackupFolder: "",
+	tempFolder: "",
 
 	searchResults: 20,
 

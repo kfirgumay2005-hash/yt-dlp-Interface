@@ -3,7 +3,7 @@ import type { TutorialDef } from "../types.ts";
 export const hostsTutorial: TutorialDef = {
 	id: "hosts",
 	title: "Hosts file: block / unblock YouTube",
-	version: 1,
+	version: 2,
 	description: "Block YouTube (or any site) on this computer with one click, and unblock it again — safely, with backups.",
 	isAvailable: () => process.platform === "win32",
 	steps: [
@@ -40,12 +40,21 @@ export const hostsTutorial: TutorialDef = {
 			target: '.ytdlp-view [data-ytdlp-hosts-groups="true"]',
 		},
 		{
+			title: "Still blocked after unblocking?",
+			body: "Windows also reads hosts.ics, next to the hosts file. Blocks written there stay after you unblock here, and a warning appears when it blocks YouTube. Reset hosts.ics… erases all of its content, after saving a copy to the backups folder.",
+			target: '.ytdlp-view [data-ytdlp-hosts-ics="true"]',
+		},
+		{
+			title: "Flush DNS",
+			body: "Flush DNS makes Windows forget old addresses right away. On some PCs Windows only allows it as administrator; then the plugin asks for permission.",
+		},
+		{
 			title: "Downloads still work",
 			body: "Blocking YouTube also blocks yt-dlp. When you download from a blocked site, the plugin offers to unblock it just for the download and blocks it again afterwards — even if Obsidian restarts in between.",
 		},
 		{
 			title: "Status bar and commands",
-			body: "The status bar shows whether YouTube is blocked; click it to switch. Commands: Block YouTube, Unblock YouTube, Toggle YouTube block, Restore hosts backup….",
+			body: "The status bar shows whether YouTube is blocked; click it to switch. Commands: Block YouTube, Unblock YouTube, Toggle YouTube block, Restore hosts backup…, Flush DNS cache, Reset hosts.ics….",
 		},
 	],
 };

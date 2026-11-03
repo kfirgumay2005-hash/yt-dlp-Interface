@@ -161,7 +161,7 @@ type Listener = (id: ToolId, status: ToolStatus) => void;
 
 export interface ToolManagerOptions {
 	getSettings: () => YtDlpSettings;
-	binDir: string;
+	getBinDir: () => string;
 	/** Minimum Python version (from the latest release notes, else the fallback). */
 	getPythonMin?: () => string;
 }
@@ -172,13 +172,18 @@ export class ToolManager {
 	private inFlight = new Map<ToolId, Promise<ToolStatus>>();
 	private getSettings: () => YtDlpSettings;
 	private getPythonMin: () => string;
-	readonly binDir: string;
+	private getBinDir: () => string;
 
 	constructor(opts: ToolManagerOptions) {
 		this.getSettings = opts.getSettings;
 		this.getPythonMin = opts.getPythonMin ?? (() => MIN_PYTHON_FALLBACK);
-		this.binDir = opts.binDir;
+		this.getBinDir = opts.getBinDir;
 		for (const id of TOOL_ORDER) this.statuses.set(id, { id, found: false, checking: false, prefixArgs: [] });
+	}
+
+	/** Where the plugin installs its own copies (Settings → Folders → Tools folder). */
+	get binDir(): string {
+		return this.getBinDir();
 	}
 
 	get(id: ToolId): ToolStatus {

@@ -270,3 +270,15 @@ export function backupsToPrune(names: string[], keep: number): string[] {
 	const sorted = names.filter((n) => /^hosts-\d{8}-\d{6}(?:-\d+)?$/.test(n)).sort();
 	return sorted.slice(0, Math.max(0, sorted.length - keep));
 }
+
+/** What a second hosts-style file (Windows' hosts.ics) contains: entry count and which of `hosts` it blocks. */
+export function icsSummary(text: string, hosts: readonly string[]): { entries: number; blocked: string[] } {
+	const f = parseHosts(text);
+	const entries = f.lines.filter((l) => l.kind === "entry" && l.enabled).length;
+	return { entries, blocked: hosts.filter((h) => isBlocked(f, h)) };
+}
+
+/** Backup name for hosts.ics: "hosts.ics-YYYYMMDD-HHMMSS" (not mixed up with hosts backups). */
+export function icsBackupName(d = new Date()): string {
+	return backupName(d).replace(/^hosts-/, "hosts.ics-");
+}

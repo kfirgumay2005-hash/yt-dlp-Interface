@@ -1,7 +1,9 @@
+import * as os from "node:os";
 import * as path from "node:path";
 import { FileSystemAdapter, Plugin, debounce, type WorkspaceLeaf } from "obsidian";
 import type { DownloadOptions, NetworkOptions, SubtitleOptions } from "./core/args.ts";
 import { VIEW_TYPE_YTDLP } from "./core/constants.ts";
+import { resolveFolder, type PluginFolderKey } from "./core/folders.ts";
 import { log } from "./core/log.ts";
 import { DEFAULT_SETTINGS, loadPersisted, type PersistedData, type PluginState, type SettingKey, type YtDlpSettings } from "./core/settings.ts";
 import type { ToolId } from "./core/toolCandidates.ts";
@@ -86,6 +88,18 @@ export default class YtDlpPlugin extends Plugin {
 		return path.join(this.vaultBasePath(), this.manifest.dir ?? path.join(this.app.vault.configDir, "plugins", this.manifest.id));
 	}
 
+	/** Default location of each folder the plugin creates. */
+	defaultFolder(key: PluginFolderKey): string {
+		if (key === "toolsFolder") return path.join(this.pluginDir, "bin");
+		if (key === "hostsBackupFolder") return path.join(this.pluginDir, "hosts-backups");
+		return path.join(os.tmpdir(), "ytdlpinterface");
+	}
+
+	/** Absolute path of a plugin-created folder: the setting, or the default when it is empty. */
+	folderPath(key: PluginFolderKey): string {
+		return resolveFolder(this.settings[key], this.defaultFolder(key), { vaultBase: this.vaultBasePath(), homeDir: os.homedir(), p: path });
+	}
+
 	override async onload(): Promise<void> {
 		const loaded = loadPersisted(await this.loadData());
 		this.settings = loaded.settings;
@@ -95,7 +109,7 @@ export default class YtDlpPlugin extends Plugin {
 
 		this.tools = new ToolManager({
 			getSettings: () => this.settings,
-			binDir: path.join(this.pluginDir, "bin"),
+			getBinDir: () => this.folderPath("toolsFolder"),
 			getPythonMin: () => this.state.pythonMin,
 		});
 		for (const id of DETECT_ORDER) {

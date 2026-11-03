@@ -161,7 +161,7 @@ export class DownloadEngine {
 	}
 
 	private tempDirFor(job: DownloadJob): string {
-		return path.join(os.tmpdir(), "ytdlpinterface", job.id);
+		return path.join(this.plugin.folderPath("tempFolder"), job.id);
 	}
 
 	/** The queue's runner. */

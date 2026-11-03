@@ -53,7 +53,7 @@ export class ToolService {
 				void plugin.savePersisted();
 			},
 		});
-		this.installer = new Installer(plugin.tools.binDir, this.gh);
+		this.installer = new Installer(() => plugin.tools.binDir, this.gh);
 	}
 
 	private get tools() {

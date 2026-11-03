@@ -46,6 +46,39 @@ async function moveFile(src: string, dest: string): Promise<void> {
 	}
 }
 
+/**
+ * Move everything inside `from` into `to` (created if needed); `from` is removed when it ends up
+ * empty. Entries that already exist in `to` are left where they are. Returns what couldn't move.
+ */
+export async function moveFolderContents(from: string, to: string): Promise<{ moved: number; failed: string[] }> {
+	await fs.promises.mkdir(to, { recursive: true });
+	const entries = await fs.promises.readdir(from, { withFileTypes: true }).catch(() => []);
+	let moved = 0;
+	const failed: string[] = [];
+	for (const e of entries) {
+		const src = path.join(from, e.name);
+		const dest = path.join(to, e.name);
+		try {
+			if (fs.existsSync(dest)) throw new Error("exists");
+			if (e.isDirectory()) {
+				try {
+					await fs.promises.rename(src, dest);
+				} catch {
+					await fs.promises.cp(src, dest, { recursive: true, errorOnExist: true });
+					await fs.promises.rm(src, { recursive: true, force: true });
+				}
+			} else {
+				await moveFile(src, dest);
+			}
+			moved++;
+		} catch {
+			failed.push(e.name);
+		}
+	}
+	if (failed.length === 0) await fs.promises.rmdir(from).catch(() => {});
+	return { moved, failed };
+}
+
 export interface PlaceOptions {
 	/** What to do when the target exists. */
 	onConflict: (fileName: string) => Promise<ConflictChoice>;

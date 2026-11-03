@@ -13,6 +13,7 @@ import type { HostGroup } from "../core/settings.ts";
 import { hostOf, isYouTube } from "../core/urls.ts";
 import type YtDlpPlugin from "../main.ts";
 import { choose } from "../ui/choiceModal.ts";
+import { confirm } from "../ui/confirmModal.ts";
 import { MENU_EXTENSIONS } from "../ui/menus.ts";
 import { HostsService, UacDeclinedError, VerifyFailedError } from "./hostsService.ts";
 
@@ -26,7 +27,11 @@ export class HostsController {
 
 	constructor(plugin: YtDlpPlugin) {
 		this.plugin = plugin;
-		this.service = new HostsService(plugin.pluginDir, () => plugin.settings.hostsBackupsKeep);
+		this.service = new HostsService({
+			getBackupDir: () => plugin.folderPath("hostsBackupFolder"),
+			getTempDir: () => plugin.folderPath("tempFolder"),
+			getKeep: () => plugin.settings.hostsBackupsKeep,
+		});
 	}
 
 	get groups(): HostGroup[] {
@@ -90,6 +95,41 @@ export class HostsController {
 		} catch (e) {
 			this.errorNotice(e);
 			return false;
+		}
+	}
+
+	/** Flush the DNS cache; asks for admin rights when Windows requires them. */
+	async flushDns(): Promise<void> {
+		try {
+			const r = await this.service.flushDns();
+			new Notice(r === "flushed-as-admin" ? "DNS cache flushed (with administrator permission — this PC requires it)." : "DNS cache flushed.");
+		} catch (e) {
+			if (e instanceof UacDeclinedError) new Notice("The administrator prompt was declined, so the DNS cache was not flushed.", 6000);
+			else new Notice(`Couldn't flush the DNS cache: ${(e as Error)?.message ?? e}`, 10_000);
+			log.warn("Flush DNS failed", e);
+		}
+	}
+
+	/** Confirm, then erase everything in hosts.ics. */
+	async resetIcs(): Promise<void> {
+		const ics = this.service.ics;
+		if (!ics?.exists || ics.size === 0) {
+			new Notice(ics?.exists ? "hosts.ics is already empty." : "There is no hosts.ics on this PC, so there is nothing to reset.");
+			return;
+		}
+		const found = ics?.youtubeBlocked.length ? ` It currently blocks ${ics.youtubeBlocked.join(", ")}.` : "";
+		const ok = await confirm(this.plugin.app, {
+			title: "Reset hosts.ics?",
+			message: `This erases all content of ${this.service.icsPath} (${ics?.entries ?? 0} active entries).${found} Windows reads this file like the hosts file, so blocks written there stay in effect after YouTube is unblocked here. A copy is saved in the backups folder first. Windows' Internet Connection Sharing (mobile hotspot) writes this file and recreates its own entries when needed. Windows will ask for administrator permission.`,
+			confirmText: "Erase hosts.ics",
+			destructive: true,
+		});
+		if (!ok) return;
+		try {
+			const changed = await this.service.resetIcs();
+			new Notice(changed ? "hosts.ics was erased and the DNS cache flushed. Restart your browser if a site still looks blocked." : "hosts.ics is already empty.", 8000);
+		} catch (e) {
+			this.errorNotice(e);
 		}
 	}
 

@@ -2,7 +2,7 @@
  * Reads and writes C:\Windows\System32\drivers\etc\hosts (Windows only).
  *
  * Writing needs administrator rights, but Obsidian is never asked to run as admin. Instead:
- *   1. the current file is backed up to <plugin>/hosts-backups/hosts-YYYYMMDD-HHMMSS,
+ *   1. the current file is backed up to the backups folder (Settings → Folders) as hosts-YYYYMMDD-HHMMSS,
  *   2. the new content is written to a temp file,
  *   3. a UAC prompt starts an elevated PowerShell that copies the temp file over the hosts file
  *      and flushes the DNS cache. That elevated command contains only the two fixed file paths
@@ -12,9 +12,8 @@
  */
 
 import * as fs from "node:fs";
-import * as os from "node:os";
 import * as path from "node:path";
-import { backupName, backupsToPrune, DEFAULT_WINDOWS_HOSTS, isBlocked, parseHosts, serializeHosts, type HostsFile } from "../core/hosts.ts";
+import { backupName, backupsToPrune, DEFAULT_WINDOWS_HOSTS, icsBackupName, icsSummary, isBlocked, parseHosts, serializeHosts, YOUTUBE_HOSTS, type HostsFile } from "../core/hosts.ts";
 import { log } from "../core/log.ts";
 import { run } from "../process/run.ts";
 
@@ -67,6 +66,18 @@ export function elevatedScript(src: string, dst: string): string {
 	].join("\r\n");
 }
 
+/** The elevated flush-only script (a constant: no paths, no user text). */
+export const FLUSH_SCRIPT = [
+	"$ErrorActionPreference = 'Stop'",
+	"try {",
+	"  & (Join-Path $env:SystemRoot 'System32\\ipconfig.exe') /flushdns | Out-Null",
+	"  exit $LASTEXITCODE",
+	"} catch { exit 2 }",
+].join("\r\n");
+
+/** How the DNS cache was flushed. */
+export type FlushResult = "flushed" | "flushed-as-admin";
+
 /**
  * The non-elevated launcher (a constant): starts the elevated PowerShell with the encoded script
  * from an environment variable and reports 1223 when the UAC prompt is declined.
@@ -86,19 +97,46 @@ export const LAUNCHER = [
 	"}",
 ].join("; ");
 
+/** Windows' second hosts file, written by Internet Connection Sharing (and by some blockers). */
+export interface IcsSnapshot {
+	exists: boolean;
+	size: number;
+	/** Active entries. */
+	entries: number;
+	/** YouTube host names it blocks. */
+	youtubeBlocked: string[];
+}
+
+export interface HostsServiceOptions {
+	getBackupDir: () => string;
+	/** Folder for the temporary copy handed to the elevated process. */
+	getTempDir: () => string;
+	getKeep: () => number;
+}
+
 export class HostsService {
 	readonly hostsPath: string;
-	readonly backupDir: string;
+	readonly icsPath: string;
 	private listeners = new Set<() => void>();
 	private writing: Promise<unknown> = Promise.resolve();
-	private getKeep: () => number;
+	private opts: HostsServiceOptions;
 	snapshot: HostsSnapshot | null = null;
+	ics: IcsSnapshot | null = null;
 
-	constructor(pluginDir: string, getKeep: () => number) {
+	constructor(opts: HostsServiceOptions) {
 		const root = process.env.SystemRoot ?? process.env.windir ?? "C:\\Windows";
 		this.hostsPath = path.join(root, "System32", "drivers", "etc", "hosts");
-		this.backupDir = path.join(pluginDir, "hosts-backups");
-		this.getKeep = getKeep;
+		this.icsPath = path.join(root, "System32", "drivers", "etc", "hosts.ics");
+		this.opts = opts;
+	}
+
+	/** Settings → Folders → Hosts backups folder. */
+	get backupDir(): string {
+		return this.opts.getBackupDir();
+	}
+
+	private get ipconfig(): string {
+		return path.join(process.env.SystemRoot ?? process.env.windir ?? "C:\\Windows", "System32", "ipconfig.exe");
 	}
 
 	static supported(): boolean {
@@ -120,7 +158,22 @@ export class HostsService {
 		}
 	}
 
+	/** Read hosts.ics (no admin rights needed). Doesn't throw. */
+	private async readIcs(): Promise<IcsSnapshot> {
+		try {
+			const buf = await fs.promises.readFile(this.icsPath);
+			const utf8 = buf.toString("utf8");
+			const text = utf8.includes("�") ? buf.toString("latin1") : utf8;
+			const s = icsSummary(text, YOUTUBE_HOSTS);
+			this.ics = { exists: true, size: buf.length, entries: s.entries, youtubeBlocked: s.blocked };
+		} catch {
+			this.ics = { exists: false, size: 0, entries: 0, youtubeBlocked: [] };
+		}
+		return this.ics;
+	}
+
 	async read(): Promise<HostsSnapshot> {
+		await this.readIcs();
 		let buf: Buffer;
 		try {
 			buf = await fs.promises.readFile(this.hostsPath);
@@ -174,27 +227,41 @@ export class HostsService {
 
 	private async writeText(text: string, label: string, snap: HostsSnapshot): Promise<void> {
 		if (snap.exists) await this.backup(snap.text, snap.encoding);
-		const tmp = path.join(os.tmpdir(), `ytdlpinterface-hosts-${Date.now()}.tmp`);
 		const encoding = snap.exists ? snap.encoding : "utf8";
 		// New files: CRLF, no BOM ("All files" type, named exactly "hosts").
 		const out = snap.exists ? text : text.replace(/\r?\n/g, "\r\n");
-		await fs.promises.writeFile(tmp, Buffer.from(out, encoding));
+		log.info(`Updating the hosts file: ${label}`);
+		await this.copyElevated(Buffer.from(out, encoding), this.hostsPath, "The hosts file");
+		await this.verify(out, encoding);
+	}
+
+	/**
+	 * Write `content` to a temp file and copy it over `dst` from an elevated PowerShell (one UAC
+	 * prompt), which also flushes the DNS cache. Throws UacDeclinedError when the prompt is declined.
+	 */
+	private async copyElevated(content: Buffer, dst: string, what: string): Promise<void> {
+		const dir = this.opts.getTempDir();
+		await fs.promises.mkdir(dir, { recursive: true });
+		const tmp = path.join(dir, `hosts-${Date.now()}.tmp`);
+		await fs.promises.writeFile(tmp, content);
 		try {
-			log.info(`Updating the hosts file: ${label}`);
-			const script = Buffer.from(elevatedScript(tmp, this.hostsPath), "utf16le").toString("base64");
-			const r = await run("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", LAUNCHER], {
-				env: { ...process.env, YTDLP_HOSTS_SCRIPT: script },
-				timeoutMs: 5 * 60_000,
-			});
-			if (r.code === 1223) throw new UacDeclinedError();
-			if (r.code !== 0) {
-				log.error("Elevated hosts update failed", `exit ${r.code}\n${r.stderr}`);
-				throw new Error(`The hosts file couldn't be written (code ${r.code}). ${r.stderr.trim().split(/\r?\n/).pop() ?? ""}`.trim());
-			}
+			const r = await this.runElevated(elevatedScript(tmp, dst));
+			if (r.code !== 0) throw new Error(`${what} couldn't be written (code ${r.code}). ${r.detail}`.trim());
 		} finally {
 			await fs.promises.rm(tmp, { force: true }).catch(() => {});
 		}
-		await this.verify(out, encoding);
+	}
+
+	/** Run a script in an elevated PowerShell through the constant launcher. */
+	private async runElevated(script: string): Promise<{ code: number | null; detail: string }> {
+		const encoded = Buffer.from(script, "utf16le").toString("base64");
+		const r = await run("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", LAUNCHER], {
+			env: { ...process.env, YTDLP_HOSTS_SCRIPT: encoded },
+			timeoutMs: 5 * 60_000,
+		});
+		if (r.code === 1223) throw new UacDeclinedError();
+		if (r.code !== 0) log.error("Elevated command failed", `exit ${r.code}\n${r.stderr}`);
+		return { code: r.code, detail: r.stderr.trim().split(/\r?\n/).pop() ?? "" };
 	}
 
 	/** Re-read and compare; a security tool may revert or lock the file shortly after. */
@@ -225,7 +292,7 @@ export class HostsService {
 		const p = path.join(this.backupDir, name);
 		await fs.promises.writeFile(p, Buffer.from(text, encoding));
 		const names = await fs.promises.readdir(this.backupDir);
-		for (const old of backupsToPrune(names, this.getKeep())) await fs.promises.rm(path.join(this.backupDir, old), { force: true });
+		for (const old of backupsToPrune(names, this.opts.getKeep())) await fs.promises.rm(path.join(this.backupDir, old), { force: true });
 		return p;
 	}
 
@@ -250,9 +317,42 @@ export class HostsService {
 		return this.replaceAll(text, `restore ${backup.name}`);
 	}
 
-	/** Flush the DNS cache without changing the file (no admin rights needed on current Windows). */
-	async flushDns(): Promise<boolean> {
-		const r = await run("ipconfig", ["/flushdns"], { timeoutMs: 30_000 });
-		return r.code === 0;
+	/**
+	 * Flush the DNS cache without changing the file. Tries without admin rights first; on PCs where
+	 * Windows answers "The requested operation requires elevation", asks for admin rights (UAC).
+	 */
+	async flushDns(): Promise<FlushResult> {
+		const r = await run(this.ipconfig, ["/flushdns"], { timeoutMs: 30_000 });
+		if (r.code === 0) return "flushed";
+		log.info("ipconfig /flushdns without admin rights failed; asking for them", `${r.code} ${r.stdout.trim()} ${r.stderr.trim()} ${r.spawnError?.message ?? ""}`);
+		const e = await this.runElevated(FLUSH_SCRIPT);
+		if (e.code !== 0) throw new Error(`Windows couldn't flush the DNS cache (code ${e.code}). ${e.detail}`.trim());
+		return "flushed-as-admin";
+	}
+
+	/**
+	 * Empty Windows' hosts.ics (one UAC prompt), after copying it to the backups folder. hosts.ics is
+	 * read like the hosts file, so entries there keep blocking sites after they're removed from hosts.
+	 * Returns false when there was nothing to erase.
+	 */
+	resetIcs(): Promise<boolean> {
+		const p = this.writing.then(async () => {
+			const ics = await this.readIcs();
+			if (!ics.exists || ics.size === 0) {
+				this.emit();
+				return false;
+			}
+			const buf = await fs.promises.readFile(this.icsPath);
+			await fs.promises.mkdir(this.backupDir, { recursive: true });
+			await fs.promises.writeFile(path.join(this.backupDir, icsBackupName()), buf);
+			log.info("Erasing hosts.ics");
+			await this.copyElevated(Buffer.alloc(0), this.icsPath, "hosts.ics");
+			const after = await this.readIcs();
+			this.emit();
+			if (after.size !== 0) throw new VerifyFailedError("hosts.ics still has content after erasing it. A security program may have restored it.");
+			return true;
+		});
+		this.writing = p.catch(() => {});
+		return p;
 	}
 }

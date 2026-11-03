@@ -73,7 +73,7 @@ The plugin uses free command-line programs. When you first enable it, a setup wi
 | **deno** | The JavaScript runtime yt-dlp needs for full YouTube support. |
 | **Python** | Only if you run yt-dlp as a pip module instead of the standalone program. |
 
-- *Install* downloads the official release from GitHub into the plugin folder (`.obsidian/plugins/ytdlpinterface/bin/`):
+- *Install* downloads the official release from GitHub into the plugin folder (`.obsidian/plugins/ytdlpinterface/bin/` by default; change it in *Settings → Folders → Tools folder*):
   - yt-dlp from `yt-dlp/yt-dlp`
   - ffmpeg from `yt-dlp/FFmpeg-Builds`
   - deno from `denoland/deno`
@@ -110,7 +110,9 @@ This feature blocks and unblocks YouTube (or any site) on the whole computer by 
   - Writing the hosts file needs administrator rights, so every change shows Windows' UAC prompt. You never have to run Obsidian as administrator.
   - The elevated step only copies a prepared file over the hosts file and flushes the DNS cache. Site names never appear in any command line.
   - If you decline the prompt, nothing changes.
-- **Backups**: before every change, the current file is copied to `.obsidian/plugins/ytdlpinterface/hosts-backups/hosts-YYYYMMDD-HHMMSS` (the last 20 are kept). *Backups…* and the command *Restore hosts backup…* bring any of them back.
+- **Backups**: before every change, the current file is copied to `.obsidian/plugins/ytdlpinterface/hosts-backups/hosts-YYYYMMDD-HHMMSS` (the last 20 are kept; the folder can be changed in *Settings → Folders*). *Backups…* and the command *Restore hosts backup…* bring any of them back.
+- **hosts.ics**: Windows also reads `hosts.ics` next to the hosts file (Internet Connection Sharing / mobile hotspot writes it, and some blockers do too). Blocks there stay after you unblock a site in `hosts`; the Hosts tab warns when `hosts.ics` blocks YouTube. *Reset hosts.ics…* erases all of its content after saving a copy as `hosts.ics-YYYYMMDD-HHMMSS` in the backups folder (one administrator prompt).
+- **Flush DNS**: tries without administrator rights first. On PCs where Windows answers "The requested operation requires elevation", it asks for permission.
 - **Verification**: after writing, the file is read again. If Windows Defender or another security program reverted the change, you'll see what happened and how to allow it.
 - **Browsers**: browsers using "secure DNS" (DNS over HTTPS) or their own cache may ignore the hosts file until restarted. The Hosts tab explains how to turn that off.
 - **Downloads**: blocking YouTube also blocks yt-dlp. When you download from a blocked site, the plugin offers to unblock it only for the download, then blocks it again when the download finishes, even if Obsidian is restarted in between.
@@ -133,6 +135,7 @@ Locally, the plugin runs `yt-dlp`, `ffmpeg`, `ffprobe`, `deno`, `python`/`py` an
 
 ## Windows notes
 
+- **Plugin folders**: *Settings → Folders* sets where the plugin keeps installed tools, hosts backups and temporary download files (absolute paths, or relative to the vault). When you change one, the plugin offers to move what is already there.
 - Titles and folders with Hebrew and other non-English characters are fine: yt-dlp runs with UTF-8 output.
 - File names are made safe: characters Windows forbids are removed, and reserved names (`CON`, `NUL`…) and the 260-character path limit are handled. Existing files are never overwritten silently; you get `Title (1).mp4`, or you're asked first.
 - **Corporate networks** that inspect HTTPS: the *Corporate network* setting (on by default on Windows) makes yt-dlp use the Windows certificate store. Certificate checks are never turned off.
@@ -155,7 +158,7 @@ All commands have no default hotkeys; set your own in *Settings → Hotkeys*.
   - Cancel current download · Cancel all downloads · Retry failed downloads
 - **Notes**: Fill in video titles in this note
 - **Tools**: Check for tool updates · Update yt-dlp now · Open tools setup · Check tools again
-- **Hosts file** (Windows): Block YouTube · Unblock YouTube · Toggle YouTube block · Open hosts manager · Restore hosts backup…
+- **Hosts file** (Windows): Block YouTube · Unblock YouTube · Toggle YouTube block · Open hosts manager · Restore hosts backup… · Flush DNS cache · Reset hosts.ics…
 - **Help**: Start tutorial… · Search settings…
 
 ## Development

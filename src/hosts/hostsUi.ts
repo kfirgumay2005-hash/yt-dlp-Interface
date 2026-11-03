@@ -62,6 +62,15 @@ export function registerHostsCommands(plugin: YtDlpPlugin): void {
 	plugin.addCommand({ id: "unblock-youtube", name: "Unblock YouTube", callback: () => void ctl().unblockYouTube() });
 	plugin.addCommand({ id: "toggle-youtube-block", name: "Toggle YouTube block", callback: () => void ctl().toggleYouTube() });
 	plugin.addCommand({ id: "open-hosts-manager", name: "Open hosts manager", callback: () => void plugin.openPanel("hosts") });
+	plugin.addCommand({ id: "flush-dns", name: "Flush DNS cache", callback: () => void ctl().flushDns() });
+	plugin.addCommand({
+		id: "reset-hosts-ics",
+		name: "Reset hosts.ics…",
+		callback: async () => {
+			await ctl().service.read().catch(() => {});
+			await ctl().resetIcs();
+		},
+	});
 	plugin.addCommand({
 		id: "restore-hosts-backup",
 		name: "Restore hosts backup…",

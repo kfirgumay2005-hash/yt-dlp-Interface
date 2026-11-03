@@ -47,7 +47,7 @@ export const hostsSettings: SettingDef[] = [
 	number("hostsBackupsKeep", {
 		category: "hosts",
 		name: "Backups to keep",
-		desc: "The hosts file is copied to the plugin's hosts-backups folder before every change. Older backups are deleted.",
+		desc: "The hosts file is copied to the hosts backups folder (Settings → Folders) before every change. Older backups are deleted.",
 		keywords: ["backup", "history", "keep", "restore"],
 		platforms: WIN,
 		min: 1,
