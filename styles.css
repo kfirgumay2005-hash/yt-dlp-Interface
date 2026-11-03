@@ -2079,3 +2079,8 @@ input.ytdlp-player-volume {
 .ytdlp-offline-label {
 	margin-top: 2px;
 }
+
+.ytdlp-hosts-state.is-partial,
+.ytdlp-hosts-status.is-partial {
+	color: var(--color-orange);
+}

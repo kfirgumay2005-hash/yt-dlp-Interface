@@ -41,10 +41,20 @@ export class HostsController {
 		return this.groups.find((g) => g.hosts.includes(host))?.name ?? "";
 	}
 
-	/** True when any host of the YouTube group is blocked. */
-	youtubeBlocked(): boolean {
+	/**
+	 * "blocked": youtube.com or www.youtube.com is blocked; "partial": only some other YouTube
+	 * addresses are (e.g. just music.youtube.com); "open": none.
+	 */
+	youtubeState(): "blocked" | "partial" | "open" {
 		const snap = this.service.snapshot;
-		return !!snap && this.youtubeGroup().hosts.some((h) => isBlocked(snap.file, h));
+		if (!snap) return "open";
+		if (["youtube.com", "www.youtube.com"].some((h) => isBlocked(snap.file, h))) return "blocked";
+		return this.youtubeGroup().hosts.some((h) => isBlocked(snap.file, h)) ? "partial" : "open";
+	}
+
+	/** True when YouTube's main addresses are blocked. */
+	youtubeBlocked(): boolean {
+		return this.youtubeState() === "blocked";
 	}
 
 	async init(): Promise<void> {
@@ -157,11 +167,16 @@ export class HostsController {
 		const el = this.statusEl;
 		if (!el) return;
 		el.empty();
-		const blocked = this.youtubeBlocked();
+		const state = this.youtubeState();
+		const blocked = state === "blocked";
 		el.toggleClass("is-blocked", blocked);
-		setIcon(el.createSpan({ cls: "ytdlp-status-icon" }), blocked ? "shield-ban" : "shield-check");
-		el.createSpan({ text: blocked ? "YouTube blocked" : "YouTube open" });
-		el.setAttr("aria-label", blocked ? "YouTube is blocked in the hosts file. Click to unblock." : "YouTube isn't blocked. Click to block it in the hosts file.");
+		el.toggleClass("is-partial", state === "partial");
+		setIcon(el.createSpan({ cls: "ytdlp-status-icon" }), blocked ? "shield-ban" : state === "partial" ? "shield-half" : "shield-check");
+		el.createSpan({ text: blocked ? "YouTube blocked" : state === "partial" ? "YouTube partly blocked" : "YouTube open" });
+		el.setAttr(
+			"aria-label",
+			blocked ? "YouTube is blocked in the hosts file. Click to unblock." : state === "partial" ? "Some YouTube addresses are blocked. Click to block all of them." : "YouTube isn't blocked. Click to block it in the hosts file.",
+		);
 	}
 
 	private menuItems(menu: Menu, url: string): void {

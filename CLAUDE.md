@@ -22,14 +22,33 @@ These rules apply to every change in this repo, by anyone (human or AI).
 
 ## Layout
 
-- `src/main.ts` — plugin entry; wires services together.
-- `src/core/` — pure, tested logic (no `obsidian` imports, no side effects at import).
+- `src/main.ts` — plugin entry; wires services together. `src/commands.ts`, `src/noteCommands.ts`,
+  `src/fillTitlesCommand.ts` — commands.
+- `src/core/` — pure, tested logic (no `obsidian` imports, no side effects at import): settings model,
+  settings search, versions, tool candidates, GitHub assets/checksums, argument builder, presets,
+  progress parsing, jobs, file names, time codes, URLs, templates, SRT cleanup, ffmpeg args, hosts
+  line model, library, offline block, ranges.
 - `src/process/` — process spawning and process-tree killing (Node APIs only).
-- `src/tools/` — tool detection, versions, installers.
-- `src/settings/` — settings model, declarative registry, settings tab with categories + search.
-- `src/tutorial/` — tutorial engine and tutorial definitions.
-- `src/ui/` — views, modals, menus.
-- `tests/` — `*.test.ts` for the pure modules.
+- `src/tools/` — tool detection, GitHub client, downloader, zip reader, installer, update service.
+- `src/download/` — queue, engine (info, run, post-process, place files), service (entry point for
+  every download), post-processors (subtitles, GIF), note integration, library, search.
+- `src/hosts/` — hosts-file service (backup, elevated write, verify) and controller (groups,
+  temporary unblock, status bar, menus); Windows only.
+- `src/player/` — stream resolution, the media player, Reading view / Live Preview / offline block.
+- `src/settings/` — categories, declarative registry, setting builders (`controls.ts`), definitions
+  per category, the settings tab with search.
+- `src/tutorial/` — tutorial engine and one file per tutorial in `tutorials/`.
+- `src/ui/` — panel and tabs (`view/`), modals, menus, status bar, hosts manager UI.
+- `tests/` — `*.test.ts`; `tests/support/` has the Obsidian stub and the loader hook.
+
+## Extension points (use these instead of editing callers)
+
+- New setting → its category file in `src/settings/definitions/` (and `DEFAULT_SETTINGS`).
+- New panel tab → `registerTab()`; Download tab additions → `FORM_SECTIONS`, `BANNERS`.
+- Right-click items → `MENU_EXTENSIONS`; before-queue checks → `downloads.preflights`;
+  after-download steps → `downloads.onDone` / `onFinishedAny`; file post-processing →
+  `downloads.engine.postProcessors`.
+- New tutorial → `src/tutorial/tutorials/` + `index.ts` (tests check its targets exist).
 
 ## Conventions
 

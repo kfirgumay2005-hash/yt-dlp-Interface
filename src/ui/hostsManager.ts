@@ -66,10 +66,11 @@ export class HostsManager {
 
 		// Quick toggle.
 		const top = el.createDiv({ cls: "ytdlp-hosts-top" });
-		const yt = this.ctl.youtubeBlocked();
-		const state = top.createDiv({ cls: `ytdlp-hosts-state ${yt ? "is-blocked" : ""}` });
-		setIcon(state.createSpan({ cls: "ytdlp-btn-icon" }), yt ? "shield-ban" : "shield-check");
-		state.createSpan({ text: yt ? "YouTube is blocked" : "YouTube is not blocked" });
+		const ytState = this.ctl.youtubeState();
+		const yt = ytState === "blocked";
+		const state = top.createDiv({ cls: `ytdlp-hosts-state ${yt ? "is-blocked" : ytState === "partial" ? "is-partial" : ""}` });
+		setIcon(state.createSpan({ cls: "ytdlp-btn-icon" }), yt ? "shield-ban" : ytState === "partial" ? "shield-half" : "shield-check");
+		state.createSpan({ text: yt ? "YouTube is blocked" : ytState === "partial" ? "YouTube is partly blocked" : "YouTube is not blocked" });
 		const toggle = top.createEl("button", { cls: "mod-cta", text: yt ? "Unblock YouTube" : "Block YouTube" });
 		toggle.dataset.ytdlpHostsToggle = "true";
 		toggle.addEventListener("click", () => void this.run(() => (yt ? this.ctl.unblockYouTube() : this.ctl.blockYouTube())));
