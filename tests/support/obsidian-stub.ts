@@ -34,3 +34,35 @@ export function requestUrl(): never {
 export function normalizePath(p: string): string {
 	return p.replace(/\\/g, "/").replace(/\/+/g, "/").replace(/^\/|\/$/g, "");
 }
+export function prepareFuzzySearch(q: string) {
+	return (text: string) => (text.toLowerCase().includes(q.toLowerCase()) ? { score: 0, matches: [] } : null);
+}
+export function prepareSimpleSearch(q: string) {
+	return prepareFuzzySearch(q);
+}
+export class Scope {}
+export class WorkspaceLeaf {}
+export class Editor {}
+export class MarkdownPostProcessorContext {}
+export function sanitizeHTMLToDom(): DocumentFragment {
+	throw new Error("not in tests");
+}
+export function getIcon(): null {
+	return null;
+}
+export function addIcon(): void {}
+export function setTooltip(): void {}
+export const moment = () => ({ format: () => "" });
+export function stringifyYaml(o: unknown): string {
+	return JSON.stringify(o);
+}
+export function parseYaml(s: string): unknown {
+	return JSON.parse(s);
+}
+export class Keymap {
+	static isModEvent(): boolean {
+		return false;
+	}
+}
+export class Events {}
+export class Vault {}

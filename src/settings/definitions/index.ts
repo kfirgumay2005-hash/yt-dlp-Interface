@@ -5,11 +5,27 @@
 
 import { validateRegistry, type SettingDef } from "../registry.ts";
 import { advancedSettings } from "./advanced.ts";
+import { downloadSettings } from "./downloads.ts";
+import { folderSettings } from "./folders.ts";
+import { interfaceSettings } from "./interface.ts";
 import { networkSettings } from "./network.ts";
+import { presetSettings } from "./presets.ts";
+import { subtitleSettings } from "./subtitles.ts";
 import { toolSettings } from "./tools.ts";
 import { tutorialSettings } from "./tutorials.ts";
 import { updateSettings } from "./updates.ts";
 
-export const ALL_SETTINGS: SettingDef[] = [...toolSettings, ...updateSettings, ...networkSettings, ...tutorialSettings, ...advancedSettings];
+export const ALL_SETTINGS: SettingDef[] = [
+	...toolSettings,
+	...updateSettings,
+	...downloadSettings,
+	...presetSettings,
+	...subtitleSettings,
+	...folderSettings,
+	...interfaceSettings,
+	...networkSettings,
+	...tutorialSettings,
+	...advancedSettings,
+];
 
 validateRegistry(ALL_SETTINGS);

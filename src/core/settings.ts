@@ -3,6 +3,17 @@
  * Every field here must be registered in src/settings/definitions/ (rule 5 in CLAUDE.md).
  */
 
+import { restoreJobs, type DownloadJob } from "./jobs.ts";
+import { BUILTIN_PRESETS, DEFAULT_PRESET_ID, reconcilePresets, type Container, type Preset } from "./presets.ts";
+
+export interface FavoriteFolder {
+	name: string;
+	/** Vault-relative folder ("" = root), or an absolute path outside the vault. */
+	folder: string;
+}
+
+export type DestinationMode = "attachments" | "custom" | "favorite" | "ask";
+
 export interface YtDlpSettings {
 	// Tools
 	ytDlpPath: string;
@@ -20,8 +31,45 @@ export interface YtDlpSettings {
 	autoUpdateDeno: boolean;
 	notifyBeforeDownload: boolean;
 
+	// Downloads
+	defaultPresetId: string;
+	maxHeight: number;
+	container: Container;
+	embedMetadata: boolean;
+	embedThumbnail: boolean;
+	embedChapters: boolean;
+	outputTemplate: string;
+	overwrite: "rename" | "ask";
+	concurrency: number;
+	keepUploadDate: boolean;
+
+	// Presets
+	presets: Preset[];
+	deletedBuiltinPresets: string[];
+
+	// Subtitles
+	subtitlesEnabled: boolean;
+	subtitlesAuto: boolean;
+	subtitleLangs: string;
+
+	// Folders
+	destinationMode: DestinationMode;
+	customFolder: string;
+	favorites: FavoriteFolder[];
+
 	// Network
 	proxy: string;
+	rateLimit: string;
+	retries: number;
+	cookiesMode: "off" | "browser" | "file";
+	cookiesBrowser: string;
+	cookiesProfile: string;
+	cookiesFile: string;
+	corporateNetwork: boolean;
+	extraArgs: string;
+
+	// Interface
+	quietDoneNotices: boolean;
 
 	// Tutorials
 	showNewFeatureTutorials: boolean;
@@ -44,7 +92,39 @@ export const DEFAULT_SETTINGS: YtDlpSettings = {
 	autoUpdateDeno: false,
 	notifyBeforeDownload: true,
 
+	defaultPresetId: DEFAULT_PRESET_ID,
+	maxHeight: 0,
+	container: "",
+	embedMetadata: true,
+	embedThumbnail: true,
+	embedChapters: true,
+	outputTemplate: "%(title)s.%(ext)s",
+	overwrite: "rename",
+	concurrency: 2,
+	keepUploadDate: false,
+
+	presets: structuredClone(BUILTIN_PRESETS),
+	deletedBuiltinPresets: [],
+
+	subtitlesEnabled: false,
+	subtitlesAuto: true,
+	subtitleLangs: "en",
+
+	destinationMode: "attachments",
+	customFolder: "Media",
+	favorites: [],
+
 	proxy: "",
+	rateLimit: "",
+	retries: 10,
+	cookiesMode: "off",
+	cookiesBrowser: "chrome",
+	cookiesProfile: "",
+	cookiesFile: "",
+	corporateNetwork: typeof process !== "undefined" && process.platform === "win32",
+	extraArgs: "",
+
+	quietDoneNotices: false,
 
 	showNewFeatureTutorials: true,
 
@@ -57,24 +137,45 @@ export type SettingKey = keyof YtDlpSettings;
 export const ENUM_SETTINGS: Partial<Record<SettingKey, readonly string[]>> = {
 	engine: ["binary", "pip"],
 	ytDlpChannel: ["stable", "nightly", "master"],
+	container: ["", "mp4", "mkv", "webm", "mov"],
+	overwrite: ["rename", "ask"],
+	destinationMode: ["attachments", "custom", "favorite", "ask"],
+	cookiesMode: ["off", "browser", "file"],
+	cookiesBrowser: ["brave", "chrome", "chromium", "edge", "firefox", "opera", "safari", "vivaldi", "whale"],
 };
 
 /** Numeric settings with their allowed range. */
 export const NUMBER_RANGES: Partial<Record<SettingKey, { min: number; max: number }>> = {
 	updateCheckIntervalHours: { min: 1, max: 24 * 30 },
+	maxHeight: { min: 0, max: 4320 },
+	concurrency: { min: 1, max: 8 },
+	retries: { min: 0, max: 100 },
 };
 
 export function sanitizeSettings(s: YtDlpSettings): YtDlpSettings {
 	const out = { ...s } as Record<string, unknown>;
+	const defaults = DEFAULT_SETTINGS as unknown as Record<string, unknown>;
 	for (const [k, allowed] of Object.entries(ENUM_SETTINGS)) {
-		if (!allowed!.includes(out[k] as string)) out[k] = (DEFAULT_SETTINGS as unknown as Record<string, unknown>)[k];
+		if (!allowed!.includes(out[k] as string)) out[k] = defaults[k];
 	}
 	for (const [k, r] of Object.entries(NUMBER_RANGES)) {
 		const v = out[k];
-		if (typeof v !== "number" || !Number.isFinite(v)) out[k] = (DEFAULT_SETTINGS as unknown as Record<string, unknown>)[k];
-		else out[k] = Math.min(r!.max, Math.max(r!.min, v));
+		if (typeof v !== "number" || !Number.isFinite(v)) out[k] = defaults[k];
+		else out[k] = Math.min(r!.max, Math.max(r!.min, Math.round(v)));
 	}
+	const deleted = Array.isArray(out.deletedBuiltinPresets) ? (out.deletedBuiltinPresets as unknown[]).filter((x): x is string => typeof x === "string") : [];
+	out.deletedBuiltinPresets = deleted;
+	out.presets = reconcilePresets(out.presets, deleted);
+	if (!(out.presets as Preset[]).some((p) => p.id === out.defaultPresetId)) out.defaultPresetId = (out.presets as Preset[])[0]?.id ?? DEFAULT_PRESET_ID;
+	out.favorites = (Array.isArray(out.favorites) ? (out.favorites as unknown[]) : [])
+		.filter((f): f is FavoriteFolder => !!f && typeof (f as FavoriteFolder).folder === "string")
+		.map((f) => ({ name: typeof f.name === "string" ? f.name : "", folder: f.folder }))
+		.slice(0, 3);
 	return out as unknown as YtDlpSettings;
+}
+
+export function findPreset(s: YtDlpSettings, id: string): Preset | undefined {
+	return s.presets.find((p) => p.id === id);
 }
 
 /** Cached result of the last detection of one tool. */
@@ -134,6 +235,8 @@ export interface PluginState {
 	skippedVersions: Record<string, string>;
 	/** Minimum Python version read from the latest yt-dlp release notes. */
 	pythonMin: string;
+	/** The download queue (running jobs become "interrupted" after a reload). */
+	queue: DownloadJob[];
 }
 
 export interface PersistedData {
@@ -153,6 +256,7 @@ export const DEFAULT_STATE: PluginState = {
 	rateLimitedUntil: 0,
 	skippedVersions: {},
 	pythonMin: "",
+	queue: [],
 };
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
@@ -196,6 +300,7 @@ export function loadPersisted(raw: unknown): PersistedData {
 	if (isPlainObject(resume) && typeof resume.id === "string" && typeof resume.step === "number") {
 		state.tutorials.resume = { id: resume.id, step: resume.step };
 	}
+	state.queue = restoreJobs(isPlainObject(obj.state) ? obj.state.queue : []);
 	return {
 		schema: 1,
 		settings: sanitizeSettings(mergeWithDefaults(DEFAULT_SETTINGS, obj.settings)),

@@ -1,0 +1,84 @@
+import * as path from "node:path";
+import { FolderSuggest } from "../../ui/folderSuggest.ts";
+import { pickFolder } from "../../ui/system.ts";
+import { dropdown } from "../controls.ts";
+import { defineSettings, type SettingDef } from "../registry.ts";
+
+export const folderSettings: SettingDef[] = [
+	dropdown("destinationMode", {
+		category: "folders",
+		name: "Where downloads go",
+		desc: "Attachment folder: follow Obsidian's “Default location for new attachments”. Media folder: always the folder below. Favourite: the first favourite folder. Ask: choose a folder every time.",
+		keywords: ["destination", "location", "folder", "attachments", "save", "where", "path"],
+		options: [
+			["attachments", "Attachment folder (Obsidian's setting)"],
+			["custom", "Media folder"],
+			["favorite", "First favourite folder"],
+			["ask", "Ask every time"],
+		],
+		refreshOnChange: true,
+	}),
+	...defineSettings([
+		{
+			id: "customFolder",
+			category: "folders",
+			name: "Media folder",
+			desc: "A folder in your vault for downloads (created when needed).",
+			keys: ["customFolder"],
+			keywords: ["media", "folder", "custom", "videos", "downloads"],
+			render: ({ plugin, setting }) => {
+				setting.addSearch((s) => {
+					s.setPlaceholder("Media").setValue(plugin.settings.customFolder);
+					new FolderSuggest(plugin.app, s.inputEl, () => {});
+					s.onChange(async (v) => {
+						plugin.settings.customFolder = v.trim().replace(/^\/+|\/+$/g, "");
+						await plugin.saveSettings();
+					});
+				});
+			},
+		},
+		{
+			id: "favorites",
+			category: "folders",
+			name: "Favourite folders",
+			desc: "Up to three folders shown as quick choices in menus and dialogs. The first one is used by “First favourite folder”. A folder can also be outside the vault.",
+			keys: ["favorites"],
+			keywords: ["favourite", "favorite", "quick", "shortcut", "folder", "destination", "download to"],
+			className: "ytdlp-favorites-row",
+			render: ({ plugin, containerEl, refresh }) => {
+				const s = plugin.settings;
+				const box = containerEl.createDiv({ cls: "ytdlp-favorites" });
+				for (let i = 0; i < 3; i++) {
+					const fav = s.favorites[i] ?? { name: "", folder: "" };
+					const row = box.createDiv({ cls: "ytdlp-favorite" });
+					row.createSpan({ cls: "ytdlp-favorite-num", text: `${i + 1}.` });
+					const name = row.createEl("input", { type: "text", attr: { placeholder: "Name (optional)" } });
+					name.value = fav.name;
+					const folder = row.createEl("input", { type: "text", cls: "ytdlp-favorite-folder", attr: { placeholder: i === 0 ? "e.g. Media/Videos" : "Folder" } });
+					folder.value = fav.folder;
+					const commit = async () => {
+						const list = [...s.favorites];
+						while (list.length <= i) list.push({ name: "", folder: "" });
+						list[i] = { name: name.value.trim(), folder: folder.value.trim() };
+						s.favorites = list.filter((f, idx) => f.folder || idx < i).slice(0, 3);
+						// Drop trailing empty entries.
+						while (s.favorites.length && !s.favorites[s.favorites.length - 1].folder) s.favorites.pop();
+						await plugin.saveSettings();
+					};
+					name.addEventListener("change", () => void commit());
+					folder.addEventListener("change", () => void commit());
+					new FolderSuggest(plugin.app, folder, () => void commit());
+					const outside = row.createEl("button", { text: "Outside vault…" });
+					outside.addEventListener("click", async () => {
+						const picked = await pickFolder({ title: "Choose a folder outside the vault" });
+						if (!picked) return;
+						folder.value = picked;
+						if (!name.value) name.value = path.basename(picked);
+						await commit();
+						refresh();
+					});
+				}
+			},
+		},
+	]),
+];

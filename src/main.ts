@@ -11,6 +11,10 @@ import type { ToolId } from "./core/toolCandidates.ts";
 import { TutorialEngine } from "./tutorial/engine.ts";
 import { ALL_TUTORIALS } from "./tutorial/tutorials/index.ts";
 import { SetupModal } from "./ui/setupModal.ts";
+import { DownloadService } from "./download/service.ts";
+import type { DownloadOptions, NetworkOptions, SubtitleOptions } from "./core/args.ts";
+import { extractUrls } from "./core/urls.ts";
+import { LogModal } from "./ui/logModal.ts";
 import { TutorialPicker } from "./ui/tutorialPicker.ts";
 
 /** Obsidian's settings modal; not part of the public typings. */
@@ -32,6 +36,7 @@ export default class YtDlpPlugin extends Plugin {
 	state!: PluginState;
 	tools!: ToolManager;
 	toolService!: ToolService;
+	downloads!: DownloadService;
 	tutorials!: TutorialEngine;
 	settingTab!: YtDlpSettingTab;
 	private firstRunStarted = false;
@@ -69,6 +74,7 @@ export default class YtDlpPlugin extends Plugin {
 		);
 
 		this.toolService = new ToolService(this);
+		this.downloads = new DownloadService(this);
 		this.tutorials = new TutorialEngine(this, ALL_TUTORIALS);
 		this.settingTab = new YtDlpSettingTab(this.app, this);
 		this.addSettingTab(this.settingTab);
@@ -78,6 +84,7 @@ export default class YtDlpPlugin extends Plugin {
 	}
 
 	override onunload(): void {
+		this.downloads?.queue.shutdown();
 		this.tutorials?.suspend();
 	}
 
@@ -170,6 +177,18 @@ export default class YtDlpPlugin extends Plugin {
 			callback: () => this.openSetup(),
 		});
 		this.addCommand({
+			id: "download-clipboard",
+			name: "Download link from clipboard",
+			callback: async () => {
+				const urls = extractUrls(await navigator.clipboard.readText());
+				if (urls.length === 0) {
+					new Notice("No link found in the clipboard.");
+					return;
+				}
+				await this.downloads.startDownloads(urls.map((url) => ({ url })));
+			},
+		});
+		this.addCommand({
 			id: "check-tool-updates",
 			name: "Check for tool updates",
 			callback: () => void this.toolService.checkAndReport(),
@@ -218,6 +237,50 @@ export default class YtDlpPlugin extends Plugin {
 			// Let the tab finish rendering before focusing.
 			window.setTimeout(() => this.settingTab.focusSearch(typeof opts.search === "string" ? opts.search : undefined), 50);
 		}
+	}
+
+	/** Absolute path of the vault folder on disk. */
+	vaultBasePath(): string {
+		const a = this.app.vault.adapter;
+		return a instanceof FileSystemAdapter ? a.getBasePath() : "";
+	}
+
+	downloadOptions(): DownloadOptions {
+		const s = this.settings;
+		return {
+			outputTemplate: s.outputTemplate,
+			embedMetadata: s.embedMetadata,
+			embedThumbnail: s.embedThumbnail,
+			embedChapters: s.embedChapters,
+			maxHeight: s.maxHeight,
+			container: s.container,
+			keepUploadDate: s.keepUploadDate,
+		};
+	}
+
+	networkOptions(): NetworkOptions {
+		const s = this.settings;
+		return {
+			proxy: s.proxy,
+			rateLimit: s.rateLimit,
+			retries: s.retries,
+			cookiesMode: s.cookiesMode,
+			cookiesBrowser: s.cookiesBrowser,
+			cookiesProfile: s.cookiesProfile,
+			cookiesFile: s.cookiesFile,
+			corporateNetwork: s.corporateNetwork,
+			extraArgs: s.extraArgs,
+		};
+	}
+
+	subtitleOptions(): SubtitleOptions {
+		const s = this.settings;
+		return { enabled: s.subtitlesEnabled, auto: s.subtitlesAuto, langs: s.subtitleLangs };
+	}
+
+	/** Show the diagnostics log. */
+	showLog(): void {
+		new LogModal(this.app).open();
 	}
 
 	private persisted(): PersistedData {
