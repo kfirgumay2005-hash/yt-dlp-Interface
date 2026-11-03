@@ -4,7 +4,6 @@ import { Notice } from "obsidian";
 import { extractUrls } from "./core/urls.ts";
 import type YtDlpPlugin from "./main.ts";
 import { TutorialPicker } from "./ui/tutorialPicker.ts";
-import type { DownloadTab } from "./ui/view/downloadTab.ts";
 
 export type CommandGroup = (plugin: YtDlpPlugin) => void;
 export const COMMAND_GROUPS: CommandGroup[] = [];
@@ -41,13 +40,7 @@ export function registerCommands(plugin: YtDlpPlugin): void {
 		name: "Download link from clipboard with options…",
 		callback: async () => {
 			const urls = await clipboardUrls();
-			if (!urls.length) return;
-			if (plugin.openOptions) {
-				plugin.openOptions(urls);
-				return;
-			}
-			const view = await plugin.openPanel("download");
-			view?.tab<DownloadTab>("download")?.setLinks(urls.join("\n"));
+			if (urls.length) plugin.openOptions(urls);
 		},
 	});
 

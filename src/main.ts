@@ -7,6 +7,10 @@ import { DEFAULT_SETTINGS, loadPersisted, type PersistedData, type PluginState, 
 import type { ToolId } from "./core/toolCandidates.ts";
 import { markAllKnown, tutorialsToOffer } from "./core/tutorialProgress.ts";
 import { registerCommands } from "./commands.ts";
+import { NoteIntegration } from "./download/noteIntegration.ts";
+import { registerNoteCommands } from "./noteCommands.ts";
+import { registerMenus } from "./ui/menus.ts";
+import { OptionsModal } from "./ui/optionsModal.ts";
 import { DownloadService } from "./download/service.ts";
 import type { CategoryId } from "./settings/categories.ts";
 import { YtDlpSettingTab } from "./settings/settingTab.ts";
@@ -57,8 +61,7 @@ export default class YtDlpPlugin extends Plugin {
 	settingTab!: YtDlpSettingTab;
 	status!: DownloadStatus;
 	panelForm!: PanelForm;
-	/** Opens the "Download with options…" dialog (set by the note-integration module). */
-	openOptions?: (urls: string[]) => void;
+	notes!: NoteIntegration;
 	private firstRunStarted = false;
 
 	/** Absolute path of this plugin's folder. */
@@ -94,6 +97,8 @@ export default class YtDlpPlugin extends Plugin {
 		this.toolService = new ToolService(this);
 		this.downloads = new DownloadService(this);
 		this.panelForm = defaultForm(this);
+		this.notes = new NoteIntegration(this);
+		this.downloads.onDone.push((job) => this.notes.afterDownload(job));
 		this.tutorials = new TutorialEngine(this, ALL_TUTORIALS);
 		this.settingTab = new YtDlpSettingTab(this.app, this);
 		this.addSettingTab(this.settingTab);
@@ -103,6 +108,8 @@ export default class YtDlpPlugin extends Plugin {
 		this.status = new DownloadStatus(this);
 		this.status.mount();
 		registerCommands(this);
+		registerNoteCommands(this);
+		registerMenus(this);
 
 		this.app.workspace.onLayoutReady(() => void this.afterLayoutReady());
 	}
@@ -219,6 +226,11 @@ export default class YtDlpPlugin extends Plugin {
 			// Let the tab finish rendering before focusing.
 			window.setTimeout(() => this.settingTab.focusSearch(typeof opts.search === "string" ? opts.search : undefined), 50);
 		}
+	}
+
+	/** "Download with options…" for some links. */
+	openOptions(urls: string[]): void {
+		new OptionsModal(this, { urls }).open();
 	}
 
 	/** Absolute path of the vault folder on disk. */

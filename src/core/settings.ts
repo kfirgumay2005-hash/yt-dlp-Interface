@@ -3,6 +3,8 @@
  * Every field here must be registered in src/settings/definitions/ (rule 5 in CLAUDE.md).
  */
 
+import { DEFAULT_INSERT_TEMPLATE, DEFAULT_NOTE_TEMPLATE, DEFAULT_REPLACE_TEMPLATE } from "./templates.ts";
+import { DEFAULT_VIDEO_SITES } from "./urls.ts";
 import { restoreJobs, type DownloadJob } from "./jobs.ts";
 import { BUILTIN_PRESETS, DEFAULT_PRESET_ID, reconcilePresets, type Container, type Preset } from "./presets.ts";
 
@@ -70,11 +72,18 @@ export interface YtDlpSettings {
 
 	// Note integration
 	insertIntoNote: boolean;
+	insertTemplate: string;
+	replaceTemplate: string;
+	createNotePerDownload: boolean;
+	noteTemplate: string;
+	noteFolder: string;
 
 	// Interface
 	quietDoneNotices: boolean;
 	showRibbon: boolean;
 	showStatusBar: boolean;
+	contextMenuScope: "all" | "video-sites";
+	videoSites: string;
 
 	// Tutorials
 	showNewFeatureTutorials: boolean;
@@ -130,10 +139,17 @@ export const DEFAULT_SETTINGS: YtDlpSettings = {
 	extraArgs: "",
 
 	insertIntoNote: false,
+	insertTemplate: DEFAULT_INSERT_TEMPLATE,
+	replaceTemplate: DEFAULT_REPLACE_TEMPLATE,
+	createNotePerDownload: false,
+	noteTemplate: DEFAULT_NOTE_TEMPLATE,
+	noteFolder: "Media notes",
 
 	quietDoneNotices: false,
 	showRibbon: true,
 	showStatusBar: true,
+	contextMenuScope: "video-sites",
+	videoSites: DEFAULT_VIDEO_SITES.join("\n"),
 
 	showNewFeatureTutorials: true,
 
@@ -150,6 +166,7 @@ export const ENUM_SETTINGS: Partial<Record<SettingKey, readonly string[]>> = {
 	overwrite: ["rename", "ask"],
 	destinationMode: ["attachments", "custom", "favorite", "ask"],
 	cookiesMode: ["off", "browser", "file"],
+	contextMenuScope: ["all", "video-sites"],
 	cookiesBrowser: ["brave", "chrome", "chromium", "edge", "firefox", "opera", "safari", "vivaldi", "whale"],
 };
 

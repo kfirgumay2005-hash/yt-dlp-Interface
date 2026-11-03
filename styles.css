@@ -1453,3 +1453,97 @@ input.is-invalid {
 .ytdlp-suggest-special {
 	color: var(--text-accent);
 }
+
+/* ------------------------------------------------------------ options modal, checklist */
+
+.ytdlp-options-modal {
+	width: min(600px, 94vw);
+}
+
+.ytdlp-options-info {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	padding: 8px;
+	margin-bottom: 8px;
+	border-radius: var(--radius-m);
+	background: var(--background-secondary);
+	font-size: var(--font-ui-small);
+	min-height: 40px;
+	flex-wrap: wrap;
+}
+
+.ytdlp-options-url {
+	flex-basis: 100%;
+	font-family: var(--font-monospace);
+	font-size: 11px;
+	word-break: break-all;
+}
+
+.ytdlp-options-thumb {
+	width: 96px;
+	height: 54px;
+	object-fit: cover;
+	border-radius: var(--radius-s);
+}
+
+.ytdlp-options-info-text {
+	flex: 1;
+	min-width: 0;
+}
+
+.ytdlp-options-title {
+	font-weight: var(--font-semibold);
+	word-break: break-word;
+}
+
+input.ytdlp-time-input {
+	width: 90px;
+}
+
+.ytdlp-checklist-modal {
+	width: min(680px, 94vw);
+}
+
+.ytdlp-checklist-head {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin-bottom: 8px;
+}
+
+.ytdlp-checklist {
+	max-height: 55vh;
+	overflow: auto;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.ytdlp-checklist-item {
+	display: flex;
+	gap: 8px;
+	align-items: flex-start;
+	padding: 6px 8px;
+	border-radius: var(--radius-s);
+	cursor: pointer;
+}
+
+.ytdlp-checklist-item:hover {
+	background: var(--background-modifier-hover);
+}
+
+.ytdlp-checklist-text {
+	min-width: 0;
+}
+
+.ytdlp-checklist-title {
+	font-weight: var(--font-medium);
+}
+
+.ytdlp-checklist-url {
+	font-family: var(--font-monospace);
+	font-size: 11px;
+	word-break: break-all;
+	color: var(--text-muted);
+}

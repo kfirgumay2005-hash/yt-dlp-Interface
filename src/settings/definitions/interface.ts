@@ -1,7 +1,25 @@
-import { toggle } from "../controls.ts";
+import { DEFAULT_VIDEO_SITES } from "../../core/urls.ts";
+import { dropdown, textArea, toggle } from "../controls.ts";
 import type { SettingDef } from "../registry.ts";
 
 export const interfaceSettings: SettingDef[] = [
+	dropdown("contextMenuScope", {
+		category: "interface",
+		name: "Right-click menu on links",
+		desc: "Show the download items for every web link, or only for links to known video sites (the list below).",
+		keywords: ["context menu", "right click", "menu", "links", "scope"],
+		options: [
+			["video-sites", "Only video sites"],
+			["all", "Every http(s) link"],
+		],
+	}),
+	textArea("videoSites", {
+		category: "interface",
+		name: "Video sites",
+		desc: `One site per line; subdomains are included (youtube.com also matches m.youtube.com). Default list: ${DEFAULT_VIDEO_SITES.slice(0, 8).join(", ")}…`,
+		keywords: ["sites", "domains", "youtube", "vimeo", "tiktok", "instagram", "twitch", "soundcloud", "twitter", "x.com", "reddit", "facebook"],
+		rows: 6,
+	}),
 	toggle("showRibbon", {
 		category: "interface",
 		name: "Ribbon icon",
