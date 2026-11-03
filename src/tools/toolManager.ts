@@ -1,6 +1,7 @@
 /**
  * Detects yt-dlp, ffmpeg, ffprobe, deno and Python: where they are, which version, and where
  * the path came from. Keeps the latest status per tool and notifies listeners on change.
+ * In "pip" engine mode, yt-dlp is `python -m yt_dlp`.
  */
 
 import * as fs from "node:fs";
@@ -13,9 +14,11 @@ import {
 	describeSource,
 	findCandidates,
 	resolveExplicit,
+	toolManagerOf,
 	type Candidate,
 	type CandidateSource,
 	type FsProbe,
+	type Manager,
 	type SearchContext,
 	type ToolId,
 } from "../core/toolCandidates.ts";
@@ -36,6 +39,8 @@ export interface ToolStatus {
 	path?: string;
 	prefixArgs: string[];
 	source?: CandidateSource;
+	/** Who keeps it up to date (decides how Update works). */
+	manager?: Manager;
 	version?: string;
 	/** Something the user should know even though a tool was found (e.g. explicit path invalid). */
 	warning?: string;
@@ -99,8 +104,10 @@ export const TOOL_INFO: Record<ToolId, ToolInfo> = {
 	},
 };
 
-/** Order matters: ffprobe is searched next to the ffmpeg that was found. */
-export const DETECT_ORDER: ToolId[] = ["yt-dlp", "ffmpeg", "ffprobe", "deno", "python"];
+/** Display order. */
+export const TOOL_ORDER: ToolId[] = ["yt-dlp", "ffmpeg", "ffprobe", "deno", "python"];
+/** Detection order: Python first (pip-mode yt-dlp needs it), ffprobe after ffmpeg. */
+export const DETECT_ORDER: ToolId[] = ["python", "yt-dlp", "ffmpeg", "ffprobe", "deno"];
 
 export const nodeFsProbe: FsProbe = {
 	isFile(p) {
@@ -140,22 +147,38 @@ export async function checkVersion(id: ToolId, exe: string, prefixArgs: string[]
 	const version = info.parseVersion(out);
 	if (r.code === 0 && version) return { ok: true, version, message: `${info.label} ${version}` };
 	if (r.code === 0) return { ok: false, message: `Ran, but the output doesn't look like ${info.label}: ${out.trim().slice(0, 200)}` };
+	if (/No module named yt_dlp/i.test(out)) return { ok: false, message: "yt-dlp is not installed for this Python (No module named yt_dlp)." };
 	return { ok: false, message: describeFailure(exe, r) };
 }
 
+/** An executable plus the arguments that must come first (e.g. `py -3 -m yt_dlp`). */
+export interface Command {
+	exe: string;
+	prefixArgs: string[];
+}
+
 type Listener = (id: ToolId, status: ToolStatus) => void;
+
+export interface ToolManagerOptions {
+	getSettings: () => YtDlpSettings;
+	binDir: string;
+	/** Minimum Python version (from the latest release notes, else the fallback). */
+	getPythonMin?: () => string;
+}
 
 export class ToolManager {
 	private statuses = new Map<ToolId, ToolStatus>();
 	private listeners = new Set<Listener>();
 	private inFlight = new Map<ToolId, Promise<ToolStatus>>();
 	private getSettings: () => YtDlpSettings;
+	private getPythonMin: () => string;
 	readonly binDir: string;
 
-	constructor(getSettings: () => YtDlpSettings, binDir: string) {
-		this.getSettings = getSettings;
-		this.binDir = binDir;
-		for (const id of DETECT_ORDER) this.statuses.set(id, { id, found: false, checking: false, prefixArgs: [] });
+	constructor(opts: ToolManagerOptions) {
+		this.getSettings = opts.getSettings;
+		this.getPythonMin = opts.getPythonMin ?? (() => MIN_PYTHON_FALLBACK);
+		this.binDir = opts.binDir;
+		for (const id of TOOL_ORDER) this.statuses.set(id, { id, found: false, checking: false, prefixArgs: [] });
 	}
 
 	get(id: ToolId): ToolStatus {
@@ -163,19 +186,35 @@ export class ToolManager {
 	}
 
 	all(): ToolStatus[] {
-		return DETECT_ORDER.map((id) => this.get(id));
+		return TOOL_ORDER.map((id) => this.get(id));
+	}
+
+	pythonMin(): string {
+		return this.getPythonMin() || MIN_PYTHON_FALLBACK;
+	}
+
+	/** The command to run for a tool, or null when it isn't available. */
+	command(id: ToolId): Command | null {
+		const st = this.get(id);
+		return st.found && st.path ? { exe: st.path, prefixArgs: st.prefixArgs } : null;
 	}
 
 	/** Seed from the cache saved in data.json so settings show something before detection finishes. */
 	seed(id: ToolId, cached: { found: boolean; path?: string; version?: string; source?: string; checkedAt: number }): void {
+		const isPy = !!cached.path && /[\\/]py\.exe$/i.test(cached.path);
+		let prefixArgs: string[] = [];
+		if (id === "python" && isPy) prefixArgs = ["-3"];
+		if (id === "yt-dlp" && cached.source === "pip") prefixArgs = [...(isPy ? ["-3"] : []), "-m", "yt_dlp"];
+		const source = cached.source as CandidateSource | undefined;
 		this.statuses.set(id, {
 			id,
 			found: cached.found,
 			checking: false,
 			path: cached.path,
 			version: cached.version,
-			source: cached.source as CandidateSource | undefined,
-			prefixArgs: id === "python" && cached.path && /[\\/]py\.exe$/i.test(cached.path) ? ["-3"] : [],
+			source,
+			manager: cached.path && source ? toolManagerOf(cached.path, source, this.binDir, process.platform) : undefined,
+			prefixArgs,
 			checkedAt: cached.checkedAt,
 		});
 	}
@@ -219,11 +258,41 @@ export class ToolManager {
 		};
 	}
 
+	private async doDetectPip(): Promise<ToolStatus> {
+		const py = this.get("python").found ? this.get("python") : await this.detect("python");
+		const base: ToolStatus = { id: "yt-dlp", found: false, checking: false, prefixArgs: [], checkedAt: Date.now(), source: "pip", manager: "pip" };
+		if (!py.found || !py.path) {
+			const status = { ...base, error: "The engine is set to the pip module, but Python wasn't found. Install Python or switch the engine to the standalone binary." };
+			this.set(status);
+			return status;
+		}
+		const prefixArgs = [...py.prefixArgs, "-m", "yt_dlp"];
+		const check = await checkVersion("yt-dlp", py.path, prefixArgs);
+		const status: ToolStatus = check.ok
+			? { ...base, found: true, path: py.path, prefixArgs, version: check.version }
+			: { ...base, error: `${check.message}\nInstall it with “Install/upgrade yt-dlp with pip”.` };
+		if (py.belowMinimum) status.warning = `Python ${py.version} is older than ${this.pythonMin()}, which yt-dlp requires.`;
+		this.set(status);
+		return status;
+	}
+
 	private async doDetect(id: ToolId): Promise<ToolStatus> {
 		const prev = this.get(id);
 		this.set({ ...prev, checking: true });
+		try {
+			const settings = this.getSettings();
+			if (id === "yt-dlp" && settings.engine === "pip") return await this.doDetectPip();
+			return await this.doDetectBinary(id, settings);
+		} catch (e) {
+			log.error(`Detecting ${id} failed`, e);
+			const status: ToolStatus = { id, found: false, checking: false, prefixArgs: [], checkedAt: Date.now(), error: String((e as Error)?.message ?? e) };
+			this.set(status);
+			return status;
+		}
+	}
+
+	private async doDetectBinary(id: ToolId, settings: YtDlpSettings): Promise<ToolStatus> {
 		const info = TOOL_INFO[id];
-		const settings = this.getSettings();
 		const ctx = await this.searchContext();
 
 		let explicitValue = info.explicitKey ? String(settings[info.explicitKey] ?? "") : "";
@@ -249,7 +318,7 @@ export class ToolManager {
 				continue;
 			}
 			// ffprobe found next to ffmpeg: report where that ffmpeg came from, not "path set in settings".
-			const source = id === "ffprobe" && c.source === "explicit" ? (this.get("ffmpeg").source ?? c.source) : c.source;
+			const source = id === "ffprobe" && c.source === "explicit" && !settings.ffmpegPath.trim() ? (this.get("ffmpeg").source ?? c.source) : c.source;
 			const status: ToolStatus = {
 				id,
 				found: true,
@@ -257,11 +326,12 @@ export class ToolManager {
 				path: c.path,
 				prefixArgs: c.prefixArgs,
 				source,
+				manager: toolManagerOf(c.path, source, this.binDir, process.platform),
 				version: check.version,
 				checkedAt: Date.now(),
 			};
 			if (warning) status.warning = `${warning}. Using the one from ${describeSource(source)} instead.`;
-			if (id === "python" && check.version && !meetsMinimum(check.version, MIN_PYTHON_FALLBACK)) {
+			if (id === "python" && check.version && !meetsMinimum(check.version, this.pythonMin())) {
 				status.belowMinimum = true;
 			}
 			log.debug(`Found ${info.label} ${check.version}`, `${c.path} (${describeSource(source)})`);

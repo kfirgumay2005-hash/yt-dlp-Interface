@@ -4,6 +4,8 @@ import type { SettingKey } from "../../core/settings.ts";
 import { describeSource, type ToolId } from "../../core/toolCandidates.ts";
 import { MIN_PYTHON_FALLBACK } from "../../core/constants.ts";
 import { TOOL_INFO, type ToolStatus } from "../../tools/toolManager.ts";
+import type { InstallableTool } from "../../core/github.ts";
+import type YtDlpPlugin from "../../main.ts";
 import { openPath, pickFile, showItemInFolder } from "../../ui/system.ts";
 import { defineSettings, type SettingDef, type SettingRenderContext } from "../registry.ts";
 
@@ -48,6 +50,72 @@ function paintStatus(el: HTMLElement, st: ToolStatus): void {
 	}
 }
 
+function button(parent: HTMLElement, text: string, onClick: (b: HTMLButtonElement) => Promise<unknown> | void, opts: { cta?: boolean; tooltip?: string; cls?: string } = {}): HTMLButtonElement {
+	const b = parent.createEl("button", { text, cls: opts.cls });
+	if (opts.cta) b.addClass("mod-cta");
+	if (opts.tooltip) b.setAttr("aria-label", opts.tooltip);
+	b.addEventListener("click", async () => {
+		b.disabled = true;
+		try {
+			await onClick(b);
+		} finally {
+			b.disabled = false;
+		}
+	});
+	return b;
+}
+
+/** Install / Update / Reinstall / Check for updates (+ winget and pip alternatives). */
+function paintActions(el: HTMLElement, plugin: YtDlpPlugin, id: ToolId, statusEl: HTMLElement): void {
+	el.empty();
+	const st = plugin.tools.get(id);
+	const svc = plugin.toolService;
+	if (id === "ffprobe") return;
+	if (id === "python") {
+		if (!st.found || st.belowMinimum) {
+			button(el, "Install Python", () => svc.installPython(), {
+				cta: plugin.settings.engine === "pip",
+				tooltip: process.platform === "win32" ? "winget install --id Python.Python.3.13 -e" : "Opens python.org",
+			});
+		}
+		if (plugin.settings.engine === "pip" && st.found) button(el, "Install/upgrade yt-dlp with pip", () => svc.pipInstallYtDlp());
+		return;
+	}
+	const tool = id as InstallableTool;
+	if (id === "yt-dlp" && plugin.settings.engine === "pip") {
+		button(el, st.found ? "Upgrade with pip" : "Install with pip", () => svc.pipInstallYtDlp(), { cta: !st.found });
+		return;
+	}
+	if (!st.found) {
+		button(el, "Install", () => svc.install([tool]), { cta: true, tooltip: "Download from GitHub into the plugin folder (checksum verified)" });
+		if (svc.wingetAvailable() && (id === "ffmpeg" || id === "deno")) button(el, "Install with winget", () => svc.installWithWinget(id));
+		return;
+	}
+	const upd = svc.updateAvailable(tool);
+	if (upd) {
+		const b = button(el, `Update to ${upd.latest.version}`, () => svc.update(tool), { cta: true, tooltip: svc.updateMethod(tool).description });
+		b.addClass("ytdlp-btn-update");
+		const note = statusEl.createDiv({ cls: "ytdlp-tool-update" });
+		note.setText(`Update available: ${upd.latest.version}. `);
+		const link = note.createEl("a", { text: "What's new", href: upd.latest.htmlUrl });
+		if (upd.latest.notes) link.setAttr("aria-label", upd.latest.notes.slice(0, 300));
+	}
+	button(el, "Check for updates", async () => {
+		await svc.checkForUpdates(true);
+		const u = svc.updateAvailable(tool);
+		const latest = plugin.state.latest[tool];
+		if (u) svc.showUpdateNotice(u, true);
+		else if (latest) new Notice(`${TOOL_INFO[id].label} is up to date (latest: ${latest.version}).`);
+		else new Notice("Couldn't check for updates. See the log for details.");
+		paintActions(el, plugin, id, statusEl);
+	});
+	if (st.manager === "plugin") {
+		button(el, "Reinstall", () => svc.install([tool]), { tooltip: "Download the latest release again" });
+	} else if (!upd) {
+		button(el, "Install plugin copy", () => svc.install([tool]), { tooltip: "Download the latest release into the plugin folder and use that instead" });
+	}
+}
+
 function toolStatusDef(id: ToolId, keywords: string[]): Omit<SettingDef, "keywords" | "keys"> & { keywords: string[] } {
 	const info = TOOL_INFO[id];
 	return {
@@ -59,7 +127,11 @@ function toolStatusDef(id: ToolId, keywords: string[]): Omit<SettingDef, "keywor
 		className: "ytdlp-tool-row",
 		render: ({ plugin, setting, onCleanup }: SettingRenderContext) => {
 			const statusEl = setting.descEl.createDiv({ cls: "ytdlp-tool-status" });
-			const paint = () => paintStatus(statusEl, plugin.tools.get(id));
+			const actionsEl = setting.controlEl.createDiv({ cls: "ytdlp-tool-actions" });
+			const paint = () => {
+				paintStatus(statusEl, plugin.tools.get(id));
+				paintActions(actionsEl, plugin, id, statusEl);
+			};
 			paint();
 			onCleanup(
 				plugin.tools.subscribe((tid) => {
@@ -201,6 +273,29 @@ export const toolSettings: SettingDef[] = defineSettings([
 		"Use your own yt-dlp (for example a yt-dlp.exe you already have). Pick the file or the folder that contains it. Leave empty to find it automatically.",
 		["yt-dlp.exe", "yt-dlp"],
 	),
+	{
+		id: "engine",
+		category: "tools",
+		name: "Engine",
+		desc: "Standalone binary: the single yt-dlp program (no Python needed, recommended). Pip module: runs python -m yt_dlp, for people who manage yt-dlp with pip.",
+		keys: ["engine"],
+		keywords: ["pip", "python", "module", "binary", "standalone", "yt_dlp"],
+		render: ({ plugin, setting, refresh }) => {
+			setting.addDropdown((d) =>
+				d
+					.addOption("binary", "Standalone binary")
+					.addOption("pip", "Pip module (python -m yt_dlp)")
+					.setValue(plugin.settings.engine)
+					.onChange(async (v) => {
+						plugin.settings.engine = v as "binary" | "pip";
+						await plugin.saveSettings();
+						await plugin.tools.detect("python");
+						await plugin.tools.detect("yt-dlp");
+						refresh();
+					}),
+			);
+		},
+	},
 	toolStatusDef("ffmpeg", ["ffmpeg", "merge", "convert", "codec"]),
 	explicitPathDef(
 		"ffmpeg",

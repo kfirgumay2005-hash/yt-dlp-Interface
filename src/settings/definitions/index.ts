@@ -5,9 +5,11 @@
 
 import { validateRegistry, type SettingDef } from "../registry.ts";
 import { advancedSettings } from "./advanced.ts";
+import { networkSettings } from "./network.ts";
 import { toolSettings } from "./tools.ts";
 import { tutorialSettings } from "./tutorials.ts";
+import { updateSettings } from "./updates.ts";
 
-export const ALL_SETTINGS: SettingDef[] = [...toolSettings, ...tutorialSettings, ...advancedSettings];
+export const ALL_SETTINGS: SettingDef[] = [...toolSettings, ...updateSettings, ...networkSettings, ...tutorialSettings, ...advancedSettings];
 
 validateRegistry(ALL_SETTINGS);

@@ -67,3 +67,13 @@ test("import rejects foreign JSON and reports ignored keys", () => {
 	assert.equal(r.settings.debugLogging, false);
 	assert.deepEqual(r.ignored.sort(), ["debugLogging", "future"]);
 });
+
+import { sanitizeSettings } from "../src/core/settings.ts";
+
+test("sanitizeSettings resets bad enum values and clamps numbers", () => {
+	const s = sanitizeSettings({ ...DEFAULT_SETTINGS, engine: "weird" as never, ytDlpChannel: "nightly", updateCheckIntervalHours: 99999 });
+	assert.equal(s.engine, "binary");
+	assert.equal(s.ytDlpChannel, "nightly");
+	assert.equal(s.updateCheckIntervalHours, 720);
+	assert.equal(sanitizeSettings({ ...DEFAULT_SETTINGS, updateCheckIntervalHours: Number.NaN }).updateCheckIntervalHours, 24);
+});

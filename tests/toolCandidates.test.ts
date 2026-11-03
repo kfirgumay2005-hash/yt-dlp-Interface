@@ -133,3 +133,16 @@ test("macOS: Homebrew and ~/.deno/bin", () => {
 test("nothing found returns empty list", () => {
 	assert.deepEqual(findCandidates("yt-dlp", "", winCtx([])), []);
 });
+
+import { toolManagerOf } from "../src/core/toolCandidates.ts";
+
+test("who manages a tool", () => {
+	const bin = "C:/Vault/.obsidian/plugins/yt-dlp/bin";
+	assert.equal(toolManagerOf("C:/Vault/.obsidian/plugins/yt-dlp/bin/yt-dlp.exe", "bin", bin, "win32"), "plugin");
+	assert.equal(toolManagerOf("C:/Users/k/AppData/Local/Microsoft/WinGet/Packages/Gyan.FFmpeg_x/bin/ffmpeg.exe", "common", bin, "win32"), "winget");
+	assert.equal(toolManagerOf("C:/Users/k/scoop/shims/ffmpeg.exe", "common", bin, "win32"), "scoop");
+	assert.equal(toolManagerOf("D:/tools/yt-dlp.exe", "explicit", bin, "win32"), "user");
+	assert.equal(toolManagerOf("C:/Windows/py.exe", "pip", bin, "win32"), "pip");
+	assert.equal(toolManagerOf("/opt/homebrew/bin/ffmpeg", "common", "/v/bin", "darwin"), "homebrew");
+	assert.equal(toolManagerOf("/usr/bin/ffmpeg", "path", "/v/bin", "linux"), "system");
+});

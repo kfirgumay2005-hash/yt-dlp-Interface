@@ -9,6 +9,19 @@ export interface YtDlpSettings {
 	ffmpegPath: string;
 	denoPath: string;
 	pythonPath: string;
+	/** "binary": standalone yt-dlp executable. "pip": `python -m yt_dlp`. */
+	engine: "binary" | "pip";
+
+	// Updates
+	ytDlpChannel: "stable" | "nightly" | "master";
+	updateCheckIntervalHours: number;
+	autoUpdateYtDlp: boolean;
+	autoUpdateFfmpeg: boolean;
+	autoUpdateDeno: boolean;
+	notifyBeforeDownload: boolean;
+
+	// Network
+	proxy: string;
 
 	// Tutorials
 	showNewFeatureTutorials: boolean;
@@ -22,6 +35,16 @@ export const DEFAULT_SETTINGS: YtDlpSettings = {
 	ffmpegPath: "",
 	denoPath: "",
 	pythonPath: "",
+	engine: "binary",
+
+	ytDlpChannel: "stable",
+	updateCheckIntervalHours: 24,
+	autoUpdateYtDlp: false,
+	autoUpdateFfmpeg: false,
+	autoUpdateDeno: false,
+	notifyBeforeDownload: true,
+
+	proxy: "",
 
 	showNewFeatureTutorials: true,
 
@@ -29,6 +52,30 @@ export const DEFAULT_SETTINGS: YtDlpSettings = {
 };
 
 export type SettingKey = keyof YtDlpSettings;
+
+/** Allowed values of string-union settings; anything else falls back to the default. */
+export const ENUM_SETTINGS: Partial<Record<SettingKey, readonly string[]>> = {
+	engine: ["binary", "pip"],
+	ytDlpChannel: ["stable", "nightly", "master"],
+};
+
+/** Numeric settings with their allowed range. */
+export const NUMBER_RANGES: Partial<Record<SettingKey, { min: number; max: number }>> = {
+	updateCheckIntervalHours: { min: 1, max: 24 * 30 },
+};
+
+export function sanitizeSettings(s: YtDlpSettings): YtDlpSettings {
+	const out = { ...s } as Record<string, unknown>;
+	for (const [k, allowed] of Object.entries(ENUM_SETTINGS)) {
+		if (!allowed!.includes(out[k] as string)) out[k] = (DEFAULT_SETTINGS as unknown as Record<string, unknown>)[k];
+	}
+	for (const [k, r] of Object.entries(NUMBER_RANGES)) {
+		const v = out[k];
+		if (typeof v !== "number" || !Number.isFinite(v)) out[k] = (DEFAULT_SETTINGS as unknown as Record<string, unknown>)[k];
+		else out[k] = Math.min(r!.max, Math.max(r!.min, v));
+	}
+	return out as unknown as YtDlpSettings;
+}
 
 /** Cached result of the last detection of one tool. */
 export interface ToolStatusCache {
@@ -48,6 +95,29 @@ export interface TutorialProgressState {
 	resume?: { id: string; step: number };
 }
 
+/** A tool installed into bin/ by the plugin. */
+export interface InstallRecord {
+	version: string;
+	tag: string;
+	assetName: string;
+	/** Asset timestamp; used for ffmpeg, whose builds share one "latest" tag. */
+	assetUpdatedAt: string;
+	installedAt: number;
+	channel?: string;
+}
+
+/** The newest release seen on GitHub for a tool. */
+export interface LatestRelease {
+	tag: string;
+	version: string;
+	publishedAt: string;
+	assetUpdatedAt?: string;
+	htmlUrl: string;
+	notes: string;
+	channel?: string;
+	checkedAt: number;
+}
+
 export interface PluginState {
 	/** True once the first-run flow (setup + welcome tutorial offer) has been shown. */
 	firstRunDone: boolean;
@@ -55,6 +125,15 @@ export interface PluginState {
 	lastVersion: string;
 	tutorials: TutorialProgressState;
 	tools: Partial<Record<string, ToolStatusCache>>;
+	installs: Partial<Record<string, InstallRecord>>;
+	latest: Partial<Record<string, LatestRelease>>;
+	lastUpdateCheck: number;
+	/** GitHub rate limit: don't call the API again before this time (epoch ms). */
+	rateLimitedUntil: number;
+	/** "Skip this version" per tool. */
+	skippedVersions: Record<string, string>;
+	/** Minimum Python version read from the latest yt-dlp release notes. */
+	pythonMin: string;
 }
 
 export interface PersistedData {
@@ -68,6 +147,12 @@ export const DEFAULT_STATE: PluginState = {
 	lastVersion: "",
 	tutorials: { completed: {}, known: {} },
 	tools: {},
+	installs: {},
+	latest: {},
+	lastUpdateCheck: 0,
+	rateLimitedUntil: 0,
+	skippedVersions: {},
+	pythonMin: "",
 };
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
@@ -113,7 +198,7 @@ export function loadPersisted(raw: unknown): PersistedData {
 	}
 	return {
 		schema: 1,
-		settings: mergeWithDefaults(DEFAULT_SETTINGS, obj.settings),
+		settings: sanitizeSettings(mergeWithDefaults(DEFAULT_SETTINGS, obj.settings)),
 		state,
 	};
 }
@@ -147,7 +232,7 @@ export function importSettingsJson(json: string): ImportResult {
 		throw new Error("This is not a yt-dlp settings export.");
 	}
 	const saved = parsed.settings;
-	const settings = mergeWithDefaults(DEFAULT_SETTINGS, saved);
+	const settings = sanitizeSettings(mergeWithDefaults(DEFAULT_SETTINGS, saved));
 	const ignored = Object.keys(saved).filter((k) => {
 		if (!(k in DEFAULT_SETTINGS)) return true;
 		const d = (DEFAULT_SETTINGS as unknown as Record<string, unknown>)[k];

@@ -600,3 +600,207 @@ input.ytdlp-path-input {
 		flex-wrap: wrap;
 	}
 }
+
+/* ------------------------------------------------------------ generic controls */
+
+.ytdlp-mono {
+	font-family: var(--font-monospace);
+	font-size: var(--font-ui-smaller);
+}
+
+input.ytdlp-number {
+	width: 90px;
+}
+
+.ytdlp-unit {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	margin-left: 6px;
+}
+
+.ytdlp-setting-error:not(:empty) {
+	color: var(--color-red);
+	font-size: var(--font-ui-smaller);
+	padding-bottom: var(--size-4-2);
+}
+
+.ytdlp-muted {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+.ytdlp-textarea-row textarea {
+	width: 100%;
+	min-width: 280px;
+}
+
+/* ------------------------------------------------------------ tool actions + updates */
+
+.ytdlp-tool-row .setting-item-control {
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	max-width: 55%;
+}
+
+.ytdlp-tool-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	justify-content: flex-end;
+}
+
+.ytdlp-tool-update {
+	margin-top: 4px;
+	color: var(--text-accent);
+	font-size: var(--font-ui-smaller);
+	font-weight: var(--font-medium);
+}
+
+.ytdlp-updates-list {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 0 0 var(--size-4-3);
+}
+
+.ytdlp-updates-item {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--size-4-2);
+	padding: 6px 10px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+}
+
+.ytdlp-updates-name {
+	font-weight: var(--font-semibold);
+	min-width: 60px;
+}
+
+.ytdlp-updates-state {
+	flex: 1;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+.ytdlp-updates-notes {
+	flex-basis: 100%;
+	font-size: var(--font-ui-smaller);
+	white-space: pre-wrap;
+}
+
+.ytdlp-update-notice {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.ytdlp-update-notice-title {
+	font-weight: var(--font-semibold);
+}
+
+.ytdlp-update-notes {
+	white-space: pre-wrap;
+	font-size: var(--font-ui-smaller);
+	max-height: 160px;
+	overflow: auto;
+	margin: 4px 0;
+}
+
+/* ------------------------------------------------------------ progress modal */
+
+.ytdlp-progress-modal {
+	width: min(560px, 92vw);
+}
+
+.ytdlp-progress-steps {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin-bottom: var(--size-4-3);
+}
+
+.ytdlp-progress-step {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+.ytdlp-progress-step.is-current {
+	color: var(--text-normal);
+	font-weight: var(--font-medium);
+}
+
+.ytdlp-progress-step-icon {
+	display: flex;
+}
+
+.ytdlp-progress-step-icon svg {
+	width: 14px;
+	height: 14px;
+}
+
+.ytdlp-progress-stage {
+	font-size: var(--font-ui-small);
+	margin-bottom: var(--size-4-2);
+	word-break: break-word;
+	min-height: 1.4em;
+}
+
+.ytdlp-progress-stage.is-error {
+	color: var(--color-red);
+}
+
+.ytdlp-progress-bar {
+	position: relative;
+	height: 8px;
+	border-radius: 4px;
+	background: var(--background-modifier-border);
+	overflow: hidden;
+}
+
+.ytdlp-progress-fill {
+	height: 100%;
+	width: 0;
+	background: var(--interactive-accent);
+	transition: width 0.2s;
+}
+
+.ytdlp-progress-bar.is-error .ytdlp-progress-fill {
+	background: var(--color-red);
+}
+
+.ytdlp-progress-bar.is-indeterminate .ytdlp-progress-fill {
+	width: 30% !important;
+	position: absolute;
+	animation: ytdlp-indeterminate 1.2s ease-in-out infinite;
+}
+
+@keyframes ytdlp-indeterminate {
+	from {
+		left: -30%;
+	}
+	to {
+		left: 100%;
+	}
+}
+
+.ytdlp-progress-details {
+	margin-top: var(--size-4-3);
+	font-size: var(--font-ui-smaller);
+}
+
+.ytdlp-progress-log {
+	max-height: 180px;
+	overflow: auto;
+	white-space: pre-wrap;
+	word-break: break-all;
+	user-select: text;
+}
+
+.ytdlp-setup-row.is-needed {
+	border-color: var(--color-orange);
+}

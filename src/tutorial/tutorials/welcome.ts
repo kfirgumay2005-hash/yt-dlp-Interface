@@ -3,7 +3,7 @@ import type { TutorialDef } from "../types.ts";
 export const welcomeTutorial: TutorialDef = {
 	id: "welcome",
 	title: "Welcome & setup",
-	version: 1,
+	version: 2,
 	firstRun: true,
 	description: "Where the tools live, how to use your own yt-dlp.exe, and where to find everything else.",
 	steps: [
@@ -22,6 +22,12 @@ export const welcomeTutorial: TutorialDef = {
 			body: "Each tool shows whether it was found, where it is, and which version it is.",
 			prepare: (p) => p.openSettings({ category: "tools" }),
 			target: '[data-ytdlp-setting="tool-yt-dlp"]',
+		},
+		{
+			title: "One-click install",
+			body: "Missing tools have an Install button. It downloads the official release from GitHub into the plugin's folder and checks it against the published checksum. Installed tools get Update and Reinstall buttons.",
+			prepare: (p) => p.openSettings({ category: "tools" }),
+			target: '[data-ytdlp-setting="tool-yt-dlp"] .ytdlp-tool-actions',
 		},
 		{
 			title: "Use your own yt-dlp.exe",

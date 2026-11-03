@@ -18,7 +18,7 @@ export type ToolId = "yt-dlp" | "ffmpeg" | "ffprobe" | "deno" | "python";
 
 export const TOOL_IDS: readonly ToolId[] = ["yt-dlp", "ffmpeg", "ffprobe", "deno", "python"];
 
-export type CandidateSource = "explicit" | "bin" | "common" | "path" | "registry-path";
+export type CandidateSource = "explicit" | "bin" | "common" | "path" | "registry-path" | "pip";
 
 export interface Candidate {
 	/** Absolute path of the executable. */
@@ -237,6 +237,25 @@ export function findCandidates(tool: ToolId, explicitPath: string, ctx: SearchCo
 	});
 }
 
+/** Who keeps a tool up to date, which decides how "Update" works. */
+export type Manager = "plugin" | "winget" | "homebrew" | "scoop" | "chocolatey" | "pip" | "user" | "system";
+
+export function toolManagerOf(path: string, source: CandidateSource, binDir: string, platform: string): Manager {
+	if (source === "pip") return "pip";
+	const norm = (p: string) => normalizeForCompare(p, platform);
+	const p = norm(path);
+	const bin = norm(binDir);
+	if (p.startsWith(bin + (platform === "win32" ? "\\" : "/"))) return "plugin";
+	if (/[\\/]winget[\\/]/i.test(path)) return "winget";
+	if (/[\\/]scoop[\\/]/i.test(path)) return "scoop";
+	if (/[\\/]chocolatey[\\/]/i.test(path)) return "chocolatey";
+	if (/^\/opt\/homebrew\//.test(path) || /\/Cellar\//.test(path) || (platform === "darwin" && path.startsWith("/usr/local/bin/"))) {
+		return "homebrew";
+	}
+	if (source === "explicit") return "user";
+	return "system";
+}
+
 export function describeSource(source: CandidateSource): string {
 	switch (source) {
 		case "explicit":
@@ -249,5 +268,7 @@ export function describeSource(source: CandidateSource): string {
 			return "PATH";
 		case "registry-path":
 			return "PATH (from Windows registry)";
+		case "pip":
+			return "Python module (pip)";
 	}
 }

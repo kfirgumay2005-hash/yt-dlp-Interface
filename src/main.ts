@@ -6,6 +6,8 @@ import { markAllKnown, tutorialsToOffer } from "./core/tutorialProgress.ts";
 import type { CategoryId } from "./settings/categories.ts";
 import { YtDlpSettingTab } from "./settings/settingTab.ts";
 import { DETECT_ORDER, ToolManager } from "./tools/toolManager.ts";
+import { ToolService } from "./tools/toolService.ts";
+import type { ToolId } from "./core/toolCandidates.ts";
 import { TutorialEngine } from "./tutorial/engine.ts";
 import { ALL_TUTORIALS } from "./tutorial/tutorials/index.ts";
 import { SetupModal } from "./ui/setupModal.ts";
@@ -29,6 +31,7 @@ export default class YtDlpPlugin extends Plugin {
 	override settings: YtDlpSettings = structuredClone(DEFAULT_SETTINGS);
 	state!: PluginState;
 	tools!: ToolManager;
+	toolService!: ToolService;
 	tutorials!: TutorialEngine;
 	settingTab!: YtDlpSettingTab;
 	private firstRunStarted = false;
@@ -47,7 +50,11 @@ export default class YtDlpPlugin extends Plugin {
 		log.debugEnabled = this.settings.debugLogging;
 		log.info(`yt-dlp plugin ${this.manifest.version} loaded`);
 
-		this.tools = new ToolManager(() => this.settings, path.join(this.pluginDir, "bin"));
+		this.tools = new ToolManager({
+			getSettings: () => this.settings,
+			binDir: path.join(this.pluginDir, "bin"),
+			getPythonMin: () => this.state.pythonMin,
+		});
 		for (const id of DETECT_ORDER) {
 			const cached = this.state.tools[id];
 			if (cached) this.tools.seed(id, cached);
@@ -61,6 +68,7 @@ export default class YtDlpPlugin extends Plugin {
 			}),
 		);
 
+		this.toolService = new ToolService(this);
 		this.tutorials = new TutorialEngine(this, ALL_TUTORIALS);
 		this.settingTab = new YtDlpSettingTab(this.app, this);
 		this.addSettingTab(this.settingTab);
@@ -101,7 +109,9 @@ export default class YtDlpPlugin extends Plugin {
 	}
 
 	private async afterLayoutReady(): Promise<void> {
+		void this.toolService.installer.cleanup();
 		const detection = this.tools.detectAll().catch((e) => log.error("Tool detection failed", e));
+		this.toolService.startBackgroundChecks();
 		const st = this.state;
 		const version = this.manifest.version;
 		if (await this.runFirstRunIfNeeded()) {
@@ -126,6 +136,23 @@ export default class YtDlpPlugin extends Plugin {
 		}).open();
 	}
 
+	/**
+	 * Make sure the tools an action needs are there. If not, open the setup dialog and resolve
+	 * when it closes: true when everything needed is now available.
+	 */
+	async ensureTools(required: ToolId[], reason: string): Promise<boolean> {
+		const missing = () => required.filter((id) => !this.tools.get(id).found);
+		if (missing().length > 0) await this.tools.detectAll();
+		if (missing().length === 0) return true;
+		return new Promise((resolve) => {
+			new SetupModal(this, {
+				required,
+				reason,
+				onClose: ({ ready }) => resolve(ready),
+			}).open();
+		});
+	}
+
 	private registerCommands(): void {
 		this.addCommand({
 			id: "search-settings",
@@ -141,6 +168,28 @@ export default class YtDlpPlugin extends Plugin {
 			id: "open-tools-setup",
 			name: "Open tools setup",
 			callback: () => this.openSetup(),
+		});
+		this.addCommand({
+			id: "check-tool-updates",
+			name: "Check for tool updates",
+			callback: () => void this.toolService.checkAndReport(),
+		});
+		this.addCommand({
+			id: "update-yt-dlp",
+			name: "Update yt-dlp now",
+			callback: async () => {
+				await this.toolService.checkForUpdates(true);
+				const st = this.tools.get("yt-dlp");
+				if (!st.found) {
+					await this.toolService.install(["yt-dlp"]);
+					return;
+				}
+				if (!this.toolService.updateAvailable("yt-dlp")) {
+					new Notice(`yt-dlp ${st.version} is the latest version on the ${this.settings.ytDlpChannel} channel.`);
+					return;
+				}
+				await this.toolService.update("yt-dlp");
+			},
 		});
 		this.addCommand({
 			id: "check-tools",
