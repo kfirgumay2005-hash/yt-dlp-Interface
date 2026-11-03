@@ -41,7 +41,7 @@ export function toggle(key: KeysOfType<boolean>, b: Base): SettingDef {
 		...b,
 		render: (ctx) => {
 			ctx.setting.addToggle((t) =>
-				t.setValue(ctx.plugin.settings[key] as boolean).onChange(async (v) => {
+				t.setValue(ctx.plugin.settings[key]).onChange(async (v) => {
 					set(ctx.plugin, key, v);
 					await after(b, ctx);
 				}),
@@ -65,9 +65,9 @@ export function text(key: KeysOfType<string>, b: Base & { placeholder?: string; 
 				set(ctx.plugin, key, v);
 				await after(b, ctx);
 			}, 400, true);
-			ctx.onCleanup(() => save.run());
+			ctx.onCleanup(() => void save.run());
 			ctx.setting.addText((t) => {
-				t.setPlaceholder(b.placeholder ?? "").setValue(ctx.plugin.settings[key] as string).onChange((v) => save(v));
+				t.setPlaceholder(b.placeholder ?? "").setValue(ctx.plugin.settings[key]).onChange((v) => save(v));
 				if (b.monospace) t.inputEl.addClass("ytdlp-mono");
 			});
 		},
@@ -86,9 +86,9 @@ export function textArea(key: KeysOfType<string>, b: Base & { placeholder?: stri
 				set(ctx.plugin, key, v);
 				await after(b, ctx);
 			}, 400, true);
-			ctx.onCleanup(() => save.run());
+			ctx.onCleanup(() => void save.run());
 			ctx.setting.addTextArea((t) => {
-				t.setPlaceholder(b.placeholder ?? "").setValue(ctx.plugin.settings[key] as string).onChange((v) => save(v));
+				t.setPlaceholder(b.placeholder ?? "").setValue(ctx.plugin.settings[key]).onChange((v) => save(v));
 				t.inputEl.rows = b.rows ?? 4;
 				t.inputEl.addClass("ytdlp-mono");
 			});
@@ -135,7 +135,7 @@ export function dropdown<K extends KeysOfType<string>>(key: K, b: Base & { optio
 		render: (ctx) => {
 			ctx.setting.addDropdown((d) => {
 				for (const [v, label] of b.options) d.addOption(v, label);
-				d.setValue(ctx.plugin.settings[key] as string).onChange(async (v) => {
+				d.setValue(ctx.plugin.settings[key]).onChange(async (v) => {
 					set(ctx.plugin, key, v);
 					await after(b, ctx);
 				});

@@ -27,7 +27,7 @@ class ConfirmModal extends Modal {
 			.addButton((b) => b.setButtonText(this.opts.cancelText ?? "Cancel").onClick(() => this.answer(false)))
 			.addButton((b) => {
 				b.setButtonText(this.opts.confirmText ?? "OK").onClick(() => this.answer(true));
-				if (this.opts.destructive) b.setWarning();
+				if (this.opts.destructive) b.buttonEl.addClass("mod-warning");
 				else b.setCta();
 			});
 		this.scope.register([], "Enter", () => {

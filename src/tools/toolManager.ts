@@ -300,7 +300,8 @@ export class ToolManager {
 		const info = TOOL_INFO[id];
 		const ctx = await this.searchContext();
 
-		let explicitValue = info.explicitKey ? String(settings[info.explicitKey] ?? "") : "";
+		const rawExplicit: unknown = info.explicitKey ? settings[info.explicitKey] : "";
+		let explicitValue = typeof rawExplicit === "string" ? rawExplicit : "";
 		if (id === "ffprobe") {
 			// Look for ffprobe next to the ffmpeg in use first.
 			const ff = this.get("ffmpeg");

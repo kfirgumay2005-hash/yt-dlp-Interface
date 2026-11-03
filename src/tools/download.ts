@@ -172,7 +172,7 @@ async function downloadAttempt(url: string, dest: string, opts: DownloadOptions,
 			const fail = (err: unknown) => {
 				res.destroy();
 				out.destroy();
-				reject(opts.signal?.aborted ? new DownloadCancelledError() : err);
+				reject(opts.signal?.aborted ? new DownloadCancelledError() : err instanceof Error ? err : new Error(String(err)));
 			};
 			opts.signal?.addEventListener("abort", () => fail(new DownloadCancelledError()), { once: true });
 			res.on("data", (chunk: Buffer) => {

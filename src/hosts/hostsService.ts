@@ -267,7 +267,7 @@ export class HostsService {
 	/** Re-read and compare; a security tool may revert or lock the file shortly after. */
 	private async verify(expected: string, encoding: "utf8" | "latin1"): Promise<void> {
 		for (const delay of [0, 2000]) {
-			if (delay) await new Promise((r) => setTimeout(r, delay));
+			if (delay) await new Promise((r) => window.setTimeout(r, delay));
 			let now: string;
 			try {
 				now = (await fs.promises.readFile(this.hostsPath)).toString(encoding);

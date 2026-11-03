@@ -97,7 +97,7 @@ export class PresetModal extends Modal {
 				t.inputEl.rows = 3;
 				t.setValue(d.extraArgs).onChange((v) => ((d.extraArgs = v), this.preview()));
 			});
-		c.createEl("div", { cls: "ytdlp-preview-label", text: "Command preview" });
+		c.createDiv({ cls: "ytdlp-preview-label", text: "Command preview" });
 		this.previewEl = c.createEl("pre", { cls: "ytdlp-command-preview" });
 		this.errorEl = c.createDiv({ cls: "ytdlp-setting-error" });
 		this.preview();

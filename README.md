@@ -14,7 +14,7 @@ Download video and audio from YouTube and hundreds of other sites with [yt-dlp](
 
 ## Features
 
-- **Side panel** (ribbon icon or *Open the yt-dlp interface panel*):
+- **Side panel** (ribbon icon or the command *Open panel*):
   - **Download**: paste links (one per line), pick a preset, quality, container, subtitles and folder, then press *Download* (or Ctrl+Enter).
   - **Search**: search YouTube. Each result can be downloaded, linked, saved offline, or dragged into a note.
   - **Queue**: progress, speed and time left, with cancel, retry, open and show in folder.
@@ -151,7 +151,7 @@ Only download content you own, or that you have permission to download, and resp
 All commands have no default hotkeys; set your own in *Settings → Hotkeys*.
 
 - **Downloads**:
-  - Open the yt-dlp interface panel
+  - Open panel
   - Download link from clipboard (+ with options…)
   - Download link under cursor (+ with options…)
   - Download all links in this note…

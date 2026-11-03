@@ -114,7 +114,7 @@ export async function removeDirWithRetries(dir: string, tries = 6): Promise<bool
 			await fs.promises.rm(dir, { recursive: true, force: true });
 			return true;
 		} catch {
-			await new Promise((r) => setTimeout(r, 250 * 2 ** i));
+			await new Promise((r) => window.setTimeout(r, 250 * 2 ** i));
 		}
 	}
 	return false;

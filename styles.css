@@ -1,7 +1,7 @@
 /* ============================================================ yt-dlp interface styles */
 
-.ytdlp-hidden {
-	display: none !important;
+.ytdlp-hidden.ytdlp-hidden {
+	display: none;
 }
 
 .ytdlp-spin svg {
@@ -39,9 +39,10 @@
 	color: var(--text-accent);
 }
 
-.ytdlp-link-button {
-	background: none !important;
-	box-shadow: none !important;
+.ytdlp-link-button.ytdlp-link-button,
+.ytdlp-link-button.ytdlp-link-button:hover {
+	background: none;
+	box-shadow: none;
 	border: none;
 	padding: 0;
 	height: auto;
@@ -485,9 +486,9 @@ input.ytdlp-path-input {
 	flex: 1;
 }
 
-.ytdlp-tutorial-skip {
-	background: transparent !important;
-	box-shadow: none !important;
+.ytdlp-tutorial-skip.ytdlp-tutorial-skip {
+	background: transparent;
+	box-shadow: none;
 	color: var(--text-muted);
 	padding: 0 4px;
 }
@@ -764,7 +765,7 @@ input.ytdlp-number {
 
 .ytdlp-progress-fill {
 	height: 100%;
-	width: 0;
+	width: var(--ytdlp-progress, 0%);
 	background: var(--interactive-accent);
 	transition: width 0.2s;
 }
@@ -774,7 +775,7 @@ input.ytdlp-number {
 }
 
 .ytdlp-progress-bar.is-indeterminate .ytdlp-progress-fill {
-	width: 30% !important;
+	width: 30%;
 	position: absolute;
 	animation: ytdlp-indeterminate 1.2s ease-in-out infinite;
 }
@@ -807,10 +808,13 @@ input.ytdlp-number {
 
 /* ------------------------------------------------------------ side panel */
 
+.workspace-leaf-content .view-content.ytdlp-view {
+	padding: 0;
+}
+
 .ytdlp-view {
 	display: flex;
 	flex-direction: column;
-	padding: 0 !important;
 	container-type: inline-size;
 }
 
@@ -985,8 +989,9 @@ textarea.ytdlp-links-input {
 	margin-bottom: 10px;
 }
 
-input.is-invalid {
-	border-color: var(--color-red) !important;
+input.is-invalid.is-invalid,
+input.is-invalid.is-invalid:focus {
+	border-color: var(--color-red);
 }
 
 .ytdlp-actions {
@@ -1187,9 +1192,9 @@ input.is-invalid {
 	margin-top: 2px;
 }
 
-.ytdlp-progress-bar.is-waiting .ytdlp-progress-fill {
+.ytdlp-progress-bar.is-waiting .ytdlp-progress-fill.ytdlp-progress-fill {
 	animation: none;
-	width: 0 !important;
+	width: 0;
 }
 
 .ytdlp-job-progress,
@@ -1442,8 +1447,8 @@ input.is-invalid {
 	min-width: 120px;
 }
 
-.ytdlp-favorite-folder {
-	flex: 2 !important;
+.ytdlp-favorite .ytdlp-favorite-folder {
+	flex: 2;
 }
 
 .ytdlp-suggest-favorite {
@@ -1872,12 +1877,12 @@ textarea.ytdlp-raw-hosts {
 	text-overflow: ellipsis;
 }
 
-.ytdlp-player-big-play {
+.ytdlp-player-big-play.ytdlp-player-big-play {
 	position: relative;
 	width: 68px;
 	height: 48px;
 	border-radius: 12px;
-	background: rgba(220, 0, 0, 0.9) !important;
+	background: rgba(220, 0, 0, 0.9);
 	color: #fff;
 	box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
 	cursor: pointer;
@@ -1897,14 +1902,14 @@ textarea.ytdlp-raw-hosts {
 	gap: 6px;
 }
 
-.ytdlp-player-chip {
+.ytdlp-player-chip.ytdlp-player-chip {
 	display: inline-flex;
 	align-items: center;
 	gap: 4px;
 	font-size: var(--font-ui-smaller);
 	padding: 3px 8px;
 	height: auto;
-	background: rgba(0, 0, 0, 0.65) !important;
+	background: rgba(0, 0, 0, 0.65);
 	color: #fff;
 	border-radius: 12px;
 }
@@ -2028,9 +2033,9 @@ textarea.ytdlp-raw-hosts {
 	gap: 2px;
 }
 
-.ytdlp-player-btn {
-	background: transparent !important;
-	box-shadow: none !important;
+.ytdlp-player-btn.ytdlp-player-btn {
+	background: transparent;
+	box-shadow: none;
 	color: #fff;
 	padding: 4px 6px;
 	height: auto;
@@ -2044,8 +2049,8 @@ textarea.ytdlp-raw-hosts {
 	height: 18px;
 }
 
-.ytdlp-player-btn:hover {
-	background: rgba(255, 255, 255, 0.15) !important;
+.ytdlp-player-btn.ytdlp-player-btn:hover {
+	background: rgba(255, 255, 255, 0.15);
 }
 
 input.ytdlp-player-volume {

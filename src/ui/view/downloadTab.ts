@@ -9,6 +9,7 @@ import type { DownloadRequest } from "../../download/service.ts";
 import type YtDlpPlugin from "../../main.ts";
 import { favoriteDestination, favoriteLabel, pickDestination } from "../destinationPicker.ts";
 import type { PanelTab, YtDlpView } from "./view.ts";
+import { asyncHandler } from "../../core/async.ts";
 
 /** Panel form state, kept on the plugin so it survives switching tabs. */
 export interface PanelForm {
@@ -153,7 +154,7 @@ export class DownloadTab implements PanelTab {
 				void this.submit();
 			}
 		});
-		paste.addEventListener("click", async () => {
+		paste.addEventListener("click", asyncHandler(async () => {
 			const text = await navigator.clipboard.readText();
 			const urls = extractUrls(text);
 			if (urls.length === 0) {
@@ -166,7 +167,7 @@ export class DownloadTab implements PanelTab {
 			updateCount();
 			this.paintBanners();
 			this.maybeFillClipStart();
-		});
+		}));
 
 		// Mode.
 		const modeRow = el.createDiv({ cls: "ytdlp-segmented", attr: { role: "radiogroup", "aria-label": "Mode" } });
@@ -224,7 +225,7 @@ export class DownloadTab implements PanelTab {
 		destSel.createEl("option", { value: "ask", text: "Choose…" });
 		if (form.destination.startsWith("picked:")) destSel.createEl("option", { value: form.destination, text: this.describePicked(form.destination) });
 		destSel.value = [...destSel.options].some((o) => o.value === form.destination) ? form.destination : "default";
-		destSel.addEventListener("change", async () => {
+		destSel.addEventListener("change", asyncHandler(async () => {
 			if (destSel.value === "ask") {
 				const d = await pickDestination(this.plugin, this.plugin.app.workspace.getActiveFile()?.path ?? "");
 				form.destination = d ? `picked:${JSON.stringify(d)}` : "default";
@@ -232,7 +233,7 @@ export class DownloadTab implements PanelTab {
 				return;
 			}
 			form.destination = destSel.value;
-		});
+		}));
 
 		// Toggles.
 		const toggles = el.createDiv({ cls: "ytdlp-toggles" });

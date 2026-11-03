@@ -74,7 +74,6 @@ export const interfaceSettings: SettingDef[] = [
 					sl
 						.setLimits(0, 1, 0.05)
 						.setValue(plugin.settings.playerVolume)
-						.setDynamicTooltip()
 						.onChange(async (v) => {
 							plugin.settings.playerVolume = v;
 							plugin.settings.playerMuted = v === 0;

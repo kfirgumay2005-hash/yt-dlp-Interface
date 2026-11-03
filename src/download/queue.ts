@@ -123,17 +123,18 @@ export class DownloadQueue {
 				job.progress = { ...job.progress, stage: "Failed", speed: null, eta: null };
 			}
 		} finally {
-			if (this.shuttingDown) return;
-			job.finishedAt = Date.now();
-			this.running.delete(job.id);
-			this.opts.persist();
-			this.emit(job);
-			try {
-				this.opts.onFinished?.(job);
-			} catch (e) {
-				log.error("onFinished failed", e);
+			if (!this.shuttingDown) {
+				job.finishedAt = Date.now();
+				this.running.delete(job.id);
+				this.opts.persist();
+				this.emit(job);
+				try {
+					this.opts.onFinished?.(job);
+				} catch (e) {
+					log.error("onFinished failed", e);
+				}
+				this.pump();
 			}
-			this.pump();
 		}
 	}
 

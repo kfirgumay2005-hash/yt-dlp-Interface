@@ -45,7 +45,7 @@ export function cleanText(s: string): string {
 
 export function parseSrt(text: string): Cue[] {
 	const cues: Cue[] = [];
-	const blocks = text.replace(/^﻿/, "").replace(/\r\n?/g, "\n").split(/\n{2,}/);
+	const blocks = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").split(/\n{2,}/);
 	for (const block of blocks) {
 		const lines = block.split("\n");
 		const ti = lines.findIndex((l) => l.includes("-->"));

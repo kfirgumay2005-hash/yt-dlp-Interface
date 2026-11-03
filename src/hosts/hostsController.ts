@@ -134,7 +134,7 @@ export class HostsController {
 	}
 
 	doneNotice(label: string): void {
-		const frag = document.createDocumentFragment();
+		const frag = createFragment();
 		const box = frag.createDiv({ cls: "ytdlp-notice" });
 		box.createDiv({ cls: "ytdlp-notice-title", text: `Hosts file updated: ${label}` });
 		box.createDiv({ cls: "ytdlp-notice-detail", text: "DNS cache flushed. If a browser still behaves the old way, restart it (secure DNS can bypass the hosts file)." });

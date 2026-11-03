@@ -1,5 +1,6 @@
 import { App, Modal, Notice } from "obsidian";
 import { formatLogEntry, log } from "../core/log.ts";
+import { asyncHandler } from "../core/async.ts";
 
 /** Fallback log viewer (the side panel's Log tab is the main one). */
 export class LogModal extends Modal {
@@ -15,10 +16,10 @@ export class LogModal extends Modal {
 		const footer = this.contentEl.createDiv({ cls: "ytdlp-modal-footer" });
 		footer.createDiv({ cls: "ytdlp-spacer" });
 		const copy = footer.createEl("button", { text: "Copy", cls: "mod-cta" });
-		copy.addEventListener("click", async () => {
+		copy.addEventListener("click", asyncHandler(async () => {
 			await navigator.clipboard.writeText(log.getEntries().map(formatLogEntry).join("\n"));
 			new Notice("Log copied.");
-		});
+		}));
 	}
 
 	override onClose(): void {

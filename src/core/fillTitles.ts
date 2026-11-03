@@ -21,8 +21,8 @@ export function protectedRanges(doc: string): Array<[number, number]> {
 	const out: Array<[number, number]> = [];
 	const fm = doc.match(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/);
 	if (fm) out.push([0, fm[0].length]);
-	for (const m of doc.matchAll(/^(\s*)(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:\n\1\2[^\n]*(?:\n|$)|$)/gm)) out.push([m.index!, m.index! + m[0].length]);
-	for (const m of doc.matchAll(/(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)/g)) out.push([m.index!, m.index! + m[0].length]);
+	for (const m of doc.matchAll(/^(\s*)(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:\n\1\2[^\n]*(?:\n|$)|$)/gm)) out.push([m.index, m.index + m[0].length]);
+	for (const m of doc.matchAll(/(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)/g)) out.push([m.index, m.index + m[0].length]);
 	return out;
 }
 

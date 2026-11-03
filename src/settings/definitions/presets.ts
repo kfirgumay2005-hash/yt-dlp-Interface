@@ -3,6 +3,7 @@ import { BUILTIN_PRESETS, newPresetId, type Preset } from "../../core/presets.ts
 import { confirm } from "../../ui/confirmModal.ts";
 import { PresetModal } from "../../ui/presetModal.ts";
 import { defineSettings, type SettingDef } from "../registry.ts";
+import { asyncHandler } from "../../core/async.ts";
 
 const KIND_LABEL: Record<Preset["kind"], string> = {
 	video: "Video",
@@ -35,10 +36,10 @@ export const presetSettings: SettingDef[] = defineSettings([
 					.onClick(() => {
 						const base = BUILTIN_PRESETS[0];
 						const fresh: Preset = { ...structuredClone(base), id: newPresetId(s.presets), name: "My preset", description: "", builtIn: false };
-						new PresetModal(plugin, fresh, async (p) => {
+						new PresetModal(plugin, fresh, asyncHandler(async (p) => {
 							s.presets.push(p);
 							await save();
-						}).open();
+						})).open();
 					}),
 			);
 			setting.addButton((b) =>
@@ -81,10 +82,10 @@ export const presetSettings: SettingDef[] = defineSettings([
 					await save();
 				}, i === s.presets.length - 1);
 				icon("pencil", "Edit", () =>
-					new PresetModal(plugin, p, async (edited) => {
+					new PresetModal(plugin, p, asyncHandler(async (edited) => {
 						s.presets[i] = edited;
 						await save();
-					}).open(),
+					})).open(),
 				);
 				icon("copy", "Duplicate", async () => {
 					const copy: Preset = { ...structuredClone(p), id: newPresetId(s.presets), name: `${p.name} (copy)`, builtIn: false };

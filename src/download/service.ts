@@ -16,6 +16,7 @@ import { favoriteDestination, pickDestination } from "../ui/destinationPicker.ts
 import { openPath, showItemInFolder } from "../ui/system.ts";
 import { DownloadEngine, type MediaInfo } from "./engine.ts";
 import { DownloadQueue } from "./queue.ts";
+import { asyncHandler } from "../core/async.ts";
 
 export interface DownloadRequest {
 	url: string;
@@ -174,7 +175,7 @@ export class DownloadService {
 		this.queue.setPaused(true);
 		try {
 			const count = info.playlistCount ?? info.entries.length;
-			const frag = document.createDocumentFragment();
+			const frag = createFragment();
 			frag.createEl("p", { text: `This link is a playlist or channel${info.title ? `: “${info.title}”` : ""}, with ${count || "an unknown number of"} item${count === 1 ? "" : "s"}.` });
 			frag.createEl("p", { cls: "ytdlp-muted", text: "Download all of them, or only some (for example 1-5,8)." });
 			const r = await choose(this.plugin.app, {
@@ -223,7 +224,7 @@ export class DownloadService {
 			new Notice(`Downloaded: ${title}`, 2500);
 			return;
 		}
-		const frag = document.createDocumentFragment();
+		const frag = createFragment();
 		const box = frag.createDiv({ cls: "ytdlp-notice" });
 		box.createDiv({ cls: "ytdlp-notice-title", text: `Downloaded: ${title}` });
 		const row = box.createDiv({ cls: "ytdlp-offer-row" });
@@ -246,7 +247,7 @@ export class DownloadService {
 	}
 
 	private failedNotice(job: DownloadJob, title: string): void {
-		const frag = document.createDocumentFragment();
+		const frag = createFragment();
 		const box = frag.createDiv({ cls: "ytdlp-notice is-error" });
 		box.createDiv({ cls: "ytdlp-notice-title", text: `Download failed: ${title}` });
 		if (job.error) box.createDiv({ cls: "ytdlp-notice-detail", text: job.error.slice(0, 300) });
@@ -255,14 +256,14 @@ export class DownloadService {
 		const n = new Notice(frag, 15_000);
 		if (job.outdatedHint) {
 			const upd = row.createEl("button", { text: "Update now", cls: "mod-cta" });
-			upd.addEventListener("click", async (e) => {
+			upd.addEventListener("click", asyncHandler(async (e) => {
 				e.stopPropagation();
 				n.hide();
 				await this.plugin.toolService.checkForUpdates(true);
 				const ok = this.plugin.toolService.updateAvailable("yt-dlp") ? await this.plugin.toolService.update("yt-dlp") : false;
 				if (!ok && !this.plugin.toolService.updateAvailable("yt-dlp")) new Notice("yt-dlp is already the newest version on this channel. Try the nightly channel in Settings → Updates.");
 				if (ok) this.queue.retry(job.id);
-			});
+			}));
 		}
 		const retry = row.createEl("button", { text: "Retry" });
 		retry.addEventListener("click", (e) => {

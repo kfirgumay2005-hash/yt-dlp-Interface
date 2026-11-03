@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fileNameToTemplate, fitPathLength, sanitizeFileName, sanitizeFolderPath, splitExt, uniqueFileName } from "../src/core/filenames.ts";
+import { fileNameToTemplate, fitPathLength, sanitizeFileName, sanitizeFolderPath, splitExt, stripControlChars, uniqueFileName } from "../src/core/filenames.ts";
 import { splitArgs, displayCommand, forbiddenArgs } from "../src/core/shellwords.ts";
 import { formatDuration, formatTime, parseTime, sectionArg, timesFromUrl } from "../src/core/timecode.ts";
 
@@ -80,4 +80,11 @@ test("start/end from links", () => {
 	assert.deepEqual(timesFromUrl("https://www.youtube.com/embed/x?start=10&end=20"), { start: 10, end: 20 });
 	assert.deepEqual(timesFromUrl("https://vimeo.com/1#t=45s"), { start: 45, end: null });
 	assert.deepEqual(timesFromUrl("not a url"), { start: null, end: null });
+});
+
+test("control characters are stripped, except the ones kept", () => {
+	assert.equal(stripControlChars("a\u0000b\u0007c\u001fd\u007fe"), "abcde");
+	assert.equal(stripControlChars("a\tb\nc\u001bd", "\t\n"), "a\tb\ncd");
+	assert.equal(stripControlChars("שלום ✓"), "שלום ✓");
+	assert.equal(sanitizeFileName("x\u0001y"), "xy");
 });

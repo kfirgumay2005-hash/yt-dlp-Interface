@@ -3,6 +3,7 @@ import { INSTALLABLE } from "../../tools/toolService.ts";
 import { TOOL_INFO } from "../../tools/toolManager.ts";
 import { dropdown, number, toggle } from "../controls.ts";
 import { defineSettings, type SettingDef } from "../registry.ts";
+import { asyncHandler } from "../../core/async.ts";
 
 function ago(ts: number): string {
 	if (!ts) return "never";
@@ -44,11 +45,11 @@ export const updateSettings: SettingDef[] = [
 						});
 						if (u) {
 							const b = row.createEl("button", { text: "Update", cls: "mod-cta" });
-							b.addEventListener("click", async () => {
+							b.addEventListener("click", asyncHandler(async () => {
 								b.disabled = true;
 								await plugin.toolService.update(t);
 								paint();
-							});
+							}));
 						}
 						if (latest?.notes && u) {
 							const det = row.createEl("details", { cls: "ytdlp-updates-notes" });

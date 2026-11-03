@@ -22,6 +22,7 @@ import { downloadFile, downloadText, formatBytes, DownloadCancelledError } from 
 import type { GitHubApi } from "./githubApi.ts";
 import { checkVersion, type Command } from "./toolManager.ts";
 import { extractByBaseName } from "./zip.ts";
+import { stripControlChars } from "../core/filenames.ts";
 
 export type InstallStage = "release" | "download" | "verify" | "extract" | "test" | "install" | "command" | "done";
 
@@ -55,7 +56,7 @@ async function rmWithRetries(p: string, tries = 5): Promise<void> {
 			await fs.promises.rm(p, { recursive: true, force: true });
 			return;
 		} catch {
-			await new Promise((r) => setTimeout(r, 300 * (i + 1)));
+			await new Promise((r) => window.setTimeout(r, 300 * (i + 1)));
 		}
 	}
 	log.warn(`Couldn't remove ${p} (it may be in use); it will be cleaned up later.`);
@@ -237,7 +238,7 @@ export class Installer {
 		opts.onProgress?.({ stage: "command", message: `${opts.label}…` });
 		const tail: string[] = [];
 		const onLine = (l: string) => {
-			const line = l.replace(/[\u0000-\u0008\u000b-\u001f]/g, "").trim();
+			const line = stripControlChars(l, "\t\n").trim();
 			if (!line || /^[-\\|/ ]+$/.test(line)) return;
 			tail.push(line);
 			if (tail.length > 30) tail.shift();

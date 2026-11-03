@@ -3,8 +3,6 @@
  * opening folders and revealing files in the system file manager.
  */
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
 interface ElectronLike {
 	shell?: { openPath(p: string): Promise<string>; showItemInFolder(p: string): void; openExternal(u: string): Promise<void> };
 	remote?: { dialog?: { showOpenDialog(opts: unknown): Promise<{ canceled: boolean; filePaths: string[] }> } };
@@ -13,7 +11,7 @@ interface ElectronLike {
 
 function electron(): ElectronLike | null {
 	try {
-		// eslint-disable-next-line @typescript-eslint/no-require-imports
+		// eslint-disable-next-line @typescript-eslint/no-require-imports -- Electron is only reachable through require() in Obsidian's desktop renderer.
 		return require("electron") as ElectronLike;
 	} catch {
 		return null;
@@ -85,7 +83,7 @@ function pickFileWithInput(opts: PickOptions): Promise<string | null> {
 		input.addEventListener("change", () => {
 			const f = input.files?.[0];
 			if (!f) return finish(null);
-			const p = electron()?.webUtils?.getPathForFile(f) || ((f as any).path as string | undefined) || null;
+			const p = electron()?.webUtils?.getPathForFile(f) || (f as File & { path?: string }).path || null;
 			finish(p);
 		});
 		input.addEventListener("cancel", () => finish(null));

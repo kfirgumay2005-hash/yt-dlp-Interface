@@ -9,7 +9,7 @@ import { ALL_SETTINGS } from "./definitions/index.ts";
 import { visibleDefs, type SettingDef } from "./registry.ts";
 
 function highlighted(text: string, ranges: readonly Range[]): DocumentFragment {
-	const frag = document.createDocumentFragment();
+	const frag = createFragment();
 	for (const seg of highlightSegments(text, ranges)) {
 		if (seg.hit) frag.createEl("mark", { cls: "ytdlp-search-hit", text: seg.text });
 		else frag.appendText(seg.text);
@@ -172,16 +172,20 @@ export class YtDlpSettingTab extends PluginSettingTab {
 	private renderCategory(body: HTMLElement, id: CategoryId): void {
 		const info = categoryInfo(id);
 		const defs = this.defs().filter((d) => d.category === id);
-		const header = body.createDiv({ cls: "ytdlp-settings-category-header" });
-		header.dataset.ytdlpCategory = id;
-		const title = header.createEl("h2", { cls: "ytdlp-settings-category-title" });
-		setIcon(title.createSpan({ cls: "ytdlp-settings-category-icon" }), info.icon);
-		title.createSpan({ text: info.name });
+		// Category title: a Setting heading (icon + name) with the reset button on the right.
+		const header = new Setting(body).setHeading();
+		header.settingEl.addClass("ytdlp-settings-category-header");
+		header.settingEl.dataset.ytdlpCategory = id;
+		header.nameEl.addClass("ytdlp-settings-category-title");
+		setIcon(header.nameEl.createSpan({ cls: "ytdlp-settings-category-icon" }), info.icon);
+		header.nameEl.createSpan({ text: info.name });
 
 		const keys = defs.flatMap((d) => d.keys);
 		if (keys.length > 0) {
-			const reset = header.createEl("button", { cls: "ytdlp-settings-reset-category", text: "Reset this category", attr: { type: "button" } });
-			reset.addEventListener("click", () => void this.resetCategory(id, keys));
+			header.addButton((b) => {
+				b.setButtonText("Reset this category").onClick(() => void this.resetCategory(id, keys));
+				b.buttonEl.addClass("ytdlp-settings-reset-category");
+			});
 		}
 
 		const list = body.createDiv({ cls: "ytdlp-settings-list" });
@@ -209,7 +213,7 @@ export class YtDlpSettingTab extends PluginSettingTab {
 			const link = head.createEl("button", { cls: "ytdlp-link-button", text: info.name, attr: { type: "button" } });
 			link.addEventListener("click", () => this.showCategory(info.id));
 			const list = results.createDiv({ cls: "ytdlp-settings-list" });
-			for (const m of g.matches) this.renderDef(list, m.setting as SettingDef, m.nameRanges, m.descRanges, m.matchedKeywords);
+			for (const m of g.matches) this.renderDef(list, m.setting, m.nameRanges, m.descRanges, m.matchedKeywords);
 		}
 	}
 

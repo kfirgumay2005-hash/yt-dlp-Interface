@@ -102,7 +102,7 @@ export class TutorialEngine {
 	/** Offer tutorials for new or changed features with one notice. */
 	offer(offers: TutorialOffer[]): void {
 		if (offers.length === 0) return;
-		const frag = document.createDocumentFragment();
+		const frag = createFragment();
 		const wrap = frag.createDiv({ cls: "ytdlp-offer" });
 		wrap.createDiv({ cls: "ytdlp-offer-title", text: offers.length === 1 ? "yt-dlp interface has something new" : "yt-dlp interface has new features" });
 		const notice = new Notice(frag, 0);
@@ -137,7 +137,7 @@ export class TutorialEngine {
 		this.plugin.state.tutorials = clearResume(this.plugin.state.tutorials);
 		void this.plugin.savePersisted();
 		if (!def) return;
-		const frag = document.createDocumentFragment();
+		const frag = createFragment();
 		const wrap = frag.createDiv({ cls: "ytdlp-offer" });
 		wrap.createDiv({ text: `Continue the tutorial “${def.title}”?` });
 		const row = wrap.createDiv({ cls: "ytdlp-offer-row" });

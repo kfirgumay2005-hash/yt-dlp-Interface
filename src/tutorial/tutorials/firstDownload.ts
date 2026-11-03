@@ -12,7 +12,7 @@ export const firstDownloadTutorial: TutorialDef = {
 	steps: [
 		{
 			title: "The yt-dlp interface panel",
-			body: "This panel is where downloads start. Open it any time with the download icon in the ribbon, or the command “Open the yt-dlp interface panel”.",
+			body: "This panel is where downloads start. Open it any time with the download icon in the ribbon, or the command “yt-dlp Interface: Open panel”.",
 			prepare: async (p) => {
 				await p.openPanel("download");
 			},

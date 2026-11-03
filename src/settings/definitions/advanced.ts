@@ -98,7 +98,7 @@ export const advancedSettings: SettingDef[] = defineSettings([
 			setting.addButton((b) =>
 				b
 					.setButtonText("Reset all settings")
-					.setWarning()
+					.setClass("mod-warning")
 					.onClick(async () => {
 						const ok = await confirm(plugin.app, {
 							title: "Reset all settings?",

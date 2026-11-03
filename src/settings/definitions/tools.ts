@@ -4,10 +4,10 @@ import type { SettingKey } from "../../core/settings.ts";
 import { describeSource, type ToolId } from "../../core/toolCandidates.ts";
 import { MIN_PYTHON_FALLBACK } from "../../core/constants.ts";
 import { TOOL_INFO, type ToolStatus } from "../../tools/toolManager.ts";
-import type { InstallableTool } from "../../core/github.ts";
 import type YtDlpPlugin from "../../main.ts";
 import { openPath, pickFile, showItemInFolder } from "../../ui/system.ts";
 import { defineSettings, type SettingDef, type SettingRenderContext } from "../registry.ts";
+import { asyncHandler } from "../../core/async.ts";
 
 function paintStatus(el: HTMLElement, st: ToolStatus): void {
 	el.empty();
@@ -54,14 +54,14 @@ function button(parent: HTMLElement, text: string, onClick: (b: HTMLButtonElemen
 	const b = parent.createEl("button", { text, cls: opts.cls });
 	if (opts.cta) b.addClass("mod-cta");
 	if (opts.tooltip) b.setAttr("aria-label", opts.tooltip);
-	b.addEventListener("click", async () => {
+	b.addEventListener("click", asyncHandler(async () => {
 		b.disabled = true;
 		try {
 			await onClick(b);
 		} finally {
 			b.disabled = false;
 		}
-	});
+	}));
 	return b;
 }
 
@@ -81,7 +81,7 @@ function paintActions(el: HTMLElement, plugin: YtDlpPlugin, id: ToolId, statusEl
 		if (plugin.settings.engine === "pip" && st.found) button(el, "Install/upgrade yt-dlp with pip", () => svc.pipInstallYtDlp());
 		return;
 	}
-	const tool = id as InstallableTool;
+	const tool = id;
 	if (id === "yt-dlp" && plugin.settings.engine === "pip") {
 		button(el, st.found ? "Upgrade with pip" : "Install with pip", () => svc.pipInstallYtDlp(), { cta: !st.found });
 		return;
@@ -169,6 +169,11 @@ function toolStatusDef(id: ToolId, keywords: string[]): Omit<SettingDef, "keywor
 	};
 }
 
+/** A string setting's value ("" for anything else). */
+function stringSetting(v: unknown): string {
+	return typeof v === "string" ? v : "";
+}
+
 function explicitPathDef(id: ToolId, key: SettingKey, name: string, desc: string, keywords: string[]) {
 	const info = TOOL_INFO[id];
 	const exeFilter = process.platform === "win32" ? [{ name: "Programs", extensions: ["exe"] }] : undefined;
@@ -202,7 +207,7 @@ function explicitPathDef(id: ToolId, key: SettingKey, name: string, desc: string
 				textInput = t.inputEl;
 				t.inputEl.addClass("ytdlp-path-input");
 				t.setPlaceholder(process.platform === "win32" ? `C:\\path\\to\\${info.label.toLowerCase()}.exe` : `/path/to/${info.label.toLowerCase()}`)
-					.setValue(String(plugin.settings[key] ?? ""))
+					.setValue(stringSetting(plugin.settings[key]))
 					.onChange((v) => void commit(v));
 			});
 			setting.addButton((b) =>

@@ -4,7 +4,6 @@
  */
 
 import * as fs from "node:fs";
-import * as os from "node:os";
 import * as path from "node:path";
 import { FileSystemAdapter, normalizePath, TFile, type App } from "obsidian";
 import { buildDownloadArgs, buildInfoArgs, type BuildInput } from "../core/args.ts";
@@ -54,7 +53,7 @@ export function parseInfo(json: unknown): MediaInfo {
 					const url = str(e.webpage_url) ?? str(e.url) ?? "";
 					const id = str(e.id);
 					return {
-						url: /^https?:/.test(url) ? url : id && /youtube/i.test(String(j.extractor_key ?? j.extractor ?? "")) ? `https://www.youtube.com/watch?v=${id}` : url,
+						url: /^https?:/.test(url) ? url : id && /youtube/i.test(str(j.extractor_key) ?? str(j.extractor) ?? "") ? `https://www.youtube.com/watch?v=${id}` : url,
 						title: str(e.title),
 						duration: numv(e.duration),
 						id,
@@ -65,7 +64,7 @@ export function parseInfo(json: unknown): MediaInfo {
 		: [];
 	const formats = Array.isArray(j.formats) ? (j.formats as Array<Record<string, unknown>>) : [];
 	const heights = [...new Set(formats.map((f) => numv(f.height)).filter((h): h is number => !!h))].sort((a, b) => b - a);
-	const subKeys = (v: unknown) => (v && typeof v === "object" ? Object.keys(v as object).filter((k) => k !== "live_chat") : []);
+	const subKeys = (v: unknown) => (v && typeof v === "object" ? Object.keys(v).filter((k) => k !== "live_chat") : []);
 	return {
 		type: j._type === "playlist" ? "playlist" : "video",
 		id: str(j.id),
@@ -168,8 +167,6 @@ export class DownloadEngine {
 	async run(job: DownloadJob, ctl: RunControl): Promise<void> {
 		const preset = this.preset(job.presetId);
 		const cmd = this.ytdlp();
-		const s = this.plugin.settings;
-
 		// 1. Info.
 		if (!job.playlist || !job.title) {
 			job.state = "fetching";

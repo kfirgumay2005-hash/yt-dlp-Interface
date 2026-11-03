@@ -8,6 +8,7 @@ import { BANNERS } from "../ui/view/downloadTab.ts";
 import { registerTab, type PanelTab } from "../ui/view/view.ts";
 import { hostOf } from "../core/urls.ts";
 import { HostsService } from "./hostsService.ts";
+import { asyncHandler } from "../core/async.ts";
 
 class HostsTab implements PanelTab {
 	readonly id = "hosts" as const;
@@ -47,11 +48,11 @@ export function registerHostsUi(): void {
 		b.createDiv({ cls: "ytdlp-banner-text", text: `${site} is blocked in your hosts file. When you download, you can unblock it just for the download.` });
 		const row = b.createDiv({ cls: "ytdlp-banner-actions" });
 		const un = row.createEl("button", { text: "Unblock now" });
-		un.addEventListener("click", async () => {
+		un.addEventListener("click", asyncHandler(async () => {
 			un.disabled = true;
 			await ctl.change((f) => blocked.reduce((acc, h) => setHostEnabled(acc, h, false), f), `${site} unblocked`);
 			rerender();
-		});
+		}));
 	});
 }
 

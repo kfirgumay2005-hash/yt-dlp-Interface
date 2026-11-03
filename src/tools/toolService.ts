@@ -348,13 +348,13 @@ export class ToolService {
 		}
 		this.announced.add(key);
 		const label = TOOL_INFO[u.tool].label;
-		const frag = document.createDocumentFragment();
+		const frag = createFragment();
 		const box = frag.createDiv({ cls: "ytdlp-update-notice" });
 		box.createDiv({ cls: "ytdlp-update-notice-title", text: `${label} ${u.latest.version} is available (you have ${u.current}).` });
 		if (u.latest.notes) {
 			const det = box.createEl("details");
 			det.createEl("summary", { text: "What's new" });
-			det.createEl("div", { cls: "ytdlp-update-notes", text: u.latest.notes });
+			det.createDiv({ cls: "ytdlp-update-notes", text: u.latest.notes });
 			const a = det.createEl("a", { text: "Release page", href: u.latest.htmlUrl });
 			a.addEventListener("click", (e) => e.stopPropagation());
 		}

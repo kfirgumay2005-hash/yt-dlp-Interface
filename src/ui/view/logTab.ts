@@ -4,6 +4,7 @@ import { Notice, setIcon } from "obsidian";
 import { formatLogEntry, log, type LogEntry, type LogLevel } from "../../core/log.ts";
 import type YtDlpPlugin from "../../main.ts";
 import type { PanelTab } from "./view.ts";
+import { asyncHandler } from "../../core/async.ts";
 
 export class LogTab implements PanelTab {
 	readonly id = "log" as const;
@@ -38,21 +39,21 @@ export class LogTab implements PanelTab {
 		const dbg = head.createEl("label", { cls: "ytdlp-check" });
 		const cb = dbg.createEl("input", { type: "checkbox" });
 		cb.checked = this.plugin.settings.debugLogging;
-		cb.addEventListener("change", async () => {
+		cb.addEventListener("change", asyncHandler(async () => {
 			this.plugin.settings.debugLogging = cb.checked;
 			log.debugEnabled = cb.checked;
 			await this.plugin.saveSettings();
-		});
+		}));
 		dbg.appendText("Debug");
 		const btn = (icon: string, label: string, fn: () => void) => {
 			const b = head.createEl("button", { cls: "clickable-icon", attr: { "aria-label": label, type: "button" } });
 			setIcon(b, icon);
 			b.addEventListener("click", fn);
 		};
-		btn("copy", "Copy log", async () => {
+		btn("copy", "Copy log", asyncHandler(async () => {
 			await navigator.clipboard.writeText(this.visible().map(formatLogEntry).join("\n"));
 			new Notice("Log copied.");
-		});
+		}));
 		btn("trash-2", "Clear log", () => log.clear());
 		this.listEl = el.createDiv({ cls: "ytdlp-log-list" });
 		this.listEl.addEventListener("scroll", () => {
@@ -102,7 +103,7 @@ export class LogTab implements PanelTab {
 		row.createSpan({ cls: "ytdlp-log-msg", text: e.message });
 		if (e.detail) {
 			const det = row.createEl("details");
-			det.createEl("summary", { text: "details" });
+			det.createEl("summary", { text: "Details" });
 			det.createEl("pre", { text: e.detail });
 		}
 		while (l.childElementCount > 600) l.firstElementChild?.remove();

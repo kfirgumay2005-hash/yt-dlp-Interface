@@ -8,6 +8,7 @@ import { formatBytes } from "../../tools/download.ts";
 import { shortUrl } from "../../download/service.ts";
 import type YtDlpPlugin from "../../main.ts";
 import type { PanelTab, YtDlpView } from "./view.ts";
+import { asyncHandler } from "../../core/async.ts";
 
 function destLabel(job: DownloadJob): string {
 	const d = job.destination;
@@ -148,7 +149,7 @@ export class QueueTab implements PanelTab {
 			const bar = main.createDiv({ cls: "ytdlp-progress-bar" });
 			const fill = bar.createDiv({ cls: "ytdlp-progress-fill" });
 			if (p.percent === null || job.state === "fetching" || job.state === "merging" || job.state === "postprocessing") bar.addClass("is-indeterminate");
-			else fill.style.width = `${Math.round(p.percent)}%`;
+			else fill.setCssProps({ "--ytdlp-progress": `${Math.round(p.percent)}%` });
 			if (job.state === "queued") bar.addClass("is-waiting");
 			const parts: string[] = [p.stage];
 			if (p.percent !== null && job.state === "downloading") parts.push(`${p.percent.toFixed(1)}%`);
@@ -164,10 +165,10 @@ export class QueueTab implements PanelTab {
 				const hint = main.createDiv({ cls: "ytdlp-job-hint" });
 				hint.appendText("This often means yt-dlp is out of date. ");
 				const up = hint.createEl("button", { text: "Update now", cls: "mod-cta ytdlp-small-btn" });
-				up.addEventListener("click", async () => {
+				up.addEventListener("click", asyncHandler(async () => {
 					await this.plugin.toolService.checkForUpdates(true);
 					if (await this.plugin.toolService.update("yt-dlp")) this.plugin.downloads.queue.retry(job.id);
-				});
+				}));
 			}
 		}
 		if (job.state === "done" && job.files.length) {

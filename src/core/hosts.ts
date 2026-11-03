@@ -79,7 +79,7 @@ export function parseHosts(text: string): HostsFile {
 		const e = parseEntryLine(raw);
 		if (!e) {
 			if (raw.trim() && !raw.trim().startsWith("#")) headerDone = true;
-			return { kind: "other", raw } as HostsOther;
+			return { kind: "other", raw };
 		}
 		const prot = e.hosts.some((h) => PROTECTED_HOSTS.has(h)) || (!headerDone && !e.enabled && /acme\.com/.test(raw));
 		if (e.enabled) headerDone = true;

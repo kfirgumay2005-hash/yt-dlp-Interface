@@ -12,6 +12,7 @@ import { HostsService } from "../hosts/hostsService.ts";
 import type YtDlpPlugin from "../main.ts";
 import { confirm } from "./confirmModal.ts";
 import { openPath } from "./system.ts";
+import { asyncHandler } from "../core/async.ts";
 
 export class HostsManager {
 	private plugin: YtDlpPlugin;
@@ -263,7 +264,7 @@ export class HostsManager {
 			edit.addEventListener("click", () => new GroupModal(this.plugin, g, () => this.paint()).open());
 			const del = actions.createEl("button", { cls: "clickable-icon", attr: { "aria-label": `Delete group ${g.name}` } });
 			setIcon(del, "trash-2");
-			del.addEventListener("click", async () => {
+			del.addEventListener("click", asyncHandler(async () => {
 				const ok = await confirm(this.plugin.app, {
 					title: `Delete the group “${g.name}”?`,
 					message: "The group is removed from the plugin. Its entries stay in the hosts file (delete them in the table if you want).",
@@ -274,7 +275,7 @@ export class HostsManager {
 				this.plugin.settings.hostGroups = this.ctl.groups.filter((x) => x !== g);
 				await this.plugin.saveSettings();
 				this.paint();
-			});
+			}));
 		}
 	}
 }
@@ -306,7 +307,7 @@ class GroupModal extends Modal {
 		const cancel = footer.createEl("button", { text: "Cancel" });
 		cancel.addEventListener("click", () => this.close());
 		const save = footer.createEl("button", { text: "Save", cls: "mod-cta" });
-		save.addEventListener("click", async () => {
+		save.addEventListener("click", asyncHandler(async () => {
 			const n = name.value.trim();
 			const hosts = [...new Set(sites.value.split(/\r?\n/).map(normalizeHostInput).filter(Boolean))];
 			const bad = hosts.filter((h) => !isHostName(h));
@@ -321,7 +322,7 @@ class GroupModal extends Modal {
 			await this.plugin.saveSettings();
 			this.close();
 			this.onDone();
-		});
+		}));
 	}
 
 	override onClose(): void {
@@ -359,7 +360,7 @@ class RawEditorModal extends Modal {
 		const cancel = footer.createEl("button", { text: "Cancel" });
 		cancel.addEventListener("click", () => this.close());
 		const save = footer.createEl("button", { text: "Save", cls: "mod-cta" });
-		save.addEventListener("click", async () => {
+		save.addEventListener("click", asyncHandler(async () => {
 			if (check().length) {
 				new Notice("Fix the lines marked in red first.");
 				return;
@@ -375,7 +376,7 @@ class RawEditorModal extends Modal {
 			} finally {
 				save.disabled = false;
 			}
-		});
+		}));
 	}
 
 	override onClose(): void {
@@ -405,7 +406,7 @@ export class BackupsModal extends Modal {
 			const view = row.createEl("button", { text: "Open" });
 			view.addEventListener("click", () => void openPath(b.path));
 			const restore = row.createEl("button", { text: "Restore", cls: "mod-cta" });
-			restore.addEventListener("click", async () => {
+			restore.addEventListener("click", asyncHandler(async () => {
 				const ok = await confirm(this.app, { title: "Restore this backup?", message: `The hosts file goes back to how it was on ${b.date.toLocaleString()}. The current file is backed up first.`, confirmText: "Restore" });
 				if (!ok) return;
 				try {
@@ -414,7 +415,7 @@ export class BackupsModal extends Modal {
 				} catch (e) {
 					this.ctl.errorNotice(e);
 				}
-			});
+			}));
 		}
 		const footer = c.createDiv({ cls: "ytdlp-modal-footer" });
 		const folder = footer.createEl("button", { text: "Open backups folder" });

@@ -10,6 +10,7 @@ import type { ToolId } from "../core/toolCandidates.ts";
 import type YtDlpPlugin from "../main.ts";
 import { TOOL_INFO, type ToolStatus } from "../tools/toolManager.ts";
 import { pickFile } from "./system.ts";
+import { asyncHandler } from "../core/async.ts";
 
 export interface SetupModalOptions {
 	firstRun?: boolean;
@@ -83,14 +84,14 @@ export class SetupModal extends Modal {
 
 		const footer = contentEl.createDiv({ cls: "ytdlp-modal-footer" });
 		const recheck = footer.createEl("button", { text: "Check again" });
-		recheck.addEventListener("click", async () => {
+		recheck.addEventListener("click", asyncHandler(async () => {
 			recheck.disabled = true;
 			try {
 				await this.plugin.tools.detectAll();
 			} finally {
 				recheck.disabled = false;
 			}
-		});
+		}));
 		this.installAllBtn = footer.createEl("button", { text: "Install all", cls: "mod-cta" });
 		this.installAllBtn.dataset.ytdlpSetupInstallAll = "true";
 		this.installAllBtn.addEventListener("click", () => void this.installAll());
@@ -185,7 +186,7 @@ export class SetupModal extends Modal {
 			} else {
 				const b = actions.createEl("button", { text: "Install", cls: "mod-cta" });
 				b.dataset.ytdlpSetupInstall = id;
-				b.addEventListener("click", async () => {
+				b.addEventListener("click", asyncHandler(async () => {
 					this.busy = true;
 					this.paintAll();
 					try {
@@ -194,7 +195,7 @@ export class SetupModal extends Modal {
 						this.busy = false;
 						this.paintAll();
 					}
-				});
+				}));
 				if (svc.wingetAvailable() && (id === "ffmpeg" || id === "deno")) {
 					const w = actions.createEl("button", { text: "Install with winget" });
 					w.addEventListener("click", () => void svc.installWithWinget(id));
@@ -203,7 +204,7 @@ export class SetupModal extends Modal {
 		}
 		if (TOOL_INFO[id].explicitKey) {
 			const choose = actions.createEl("button", { text: "Choose existing file…" });
-			choose.addEventListener("click", async () => {
+			choose.addEventListener("click", asyncHandler(async () => {
 				const info = TOOL_INFO[id];
 				const picked = await pickFile({
 					title: `Choose ${info.label}`,
@@ -219,7 +220,7 @@ export class SetupModal extends Modal {
 				await this.plugin.saveSettings();
 				await this.plugin.tools.detect(id);
 				if (id === "ffmpeg") await this.plugin.tools.detect("ffprobe");
-			});
+			}));
 		}
 	}
 

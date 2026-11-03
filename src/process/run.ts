@@ -114,9 +114,9 @@ export function startProcess(exe: string, args: readonly string[], opts: RunOpti
 		return killing;
 	};
 
-	let timer: ReturnType<typeof setTimeout> | undefined;
+	let timer: number | undefined;
 	if (opts.timeoutMs && opts.timeoutMs > 0) {
-		timer = setTimeout(() => {
+		timer = window.setTimeout(() => {
 			timedOut = true;
 			void kill();
 		}, opts.timeoutMs);
@@ -136,7 +136,7 @@ export function startProcess(exe: string, args: readonly string[], opts: RunOpti
 		const finish = (code: number | null) => {
 			if (settled) return;
 			settled = true;
-			if (timer) clearTimeout(timer);
+			if (timer) window.clearTimeout(timer);
 			opts.signal?.removeEventListener("abort", onAbort);
 			stdout = cap(stdout, outSplit.end());
 			stderr = cap(stderr, errSplit.end());
@@ -198,7 +198,7 @@ export async function killTree(child: ChildProcess): Promise<void> {
 		}
 	}
 	// Escalate if it is still alive shortly after.
-	await new Promise((r) => setTimeout(r, 1500));
+	await new Promise((r) => window.setTimeout(r, 1500));
 	if (child.exitCode === null && child.signalCode === null) {
 		try {
 			process.kill(-pid, "SIGKILL");

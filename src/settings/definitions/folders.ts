@@ -3,6 +3,7 @@ import { FolderSuggest } from "../../ui/folderSuggest.ts";
 import { pickFolder } from "../../ui/system.ts";
 import { dropdown, number, toggle } from "../controls.ts";
 import { defineSettings, type SettingDef } from "../registry.ts";
+import { asyncHandler } from "../../core/async.ts";
 
 export const folderSettings: SettingDef[] = [
 	dropdown("destinationMode", {
@@ -69,14 +70,14 @@ export const folderSettings: SettingDef[] = [
 					folder.addEventListener("change", () => void commit());
 					new FolderSuggest(plugin.app, folder, () => void commit());
 					const outside = row.createEl("button", { text: "Outside vault…" });
-					outside.addEventListener("click", async () => {
+					outside.addEventListener("click", asyncHandler(async () => {
 						const picked = await pickFolder({ title: "Choose a folder outside the vault" });
 						if (!picked) return;
 						folder.value = picked;
 						if (!name.value) name.value = path.basename(picked);
 						await commit();
 						refresh();
-					});
+					}));
 				}
 			},
 		},

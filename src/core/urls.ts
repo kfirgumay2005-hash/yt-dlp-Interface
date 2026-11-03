@@ -46,20 +46,20 @@ export function findLinks(text: string): FoundLink[] {
 	const overlaps = (s: number, e: number) => taken.some(([a, b]) => s < b && e > a);
 	const md = /(!?)\[((?:[^\]\\]|\\.)*)\]\(\s*<?(https?:\/\/[^\s)>]+(?:\([^\s)]*\)[^\s)>]*)*)>?(?:\s+"[^"]*")?\s*\)/g;
 	for (const m of text.matchAll(md)) {
-		const s = m.index!;
+		const s = m.index;
 		const e = s + m[0].length;
 		out.push({ url: m[3], text: m[2], kind: m[1] ? "embed" : "markdown", start: s, end: e });
 		taken.push([s, e]);
 	}
 	for (const m of text.matchAll(/<(https?:\/\/[^\s>]+)>/g)) {
-		const s = m.index!;
+		const s = m.index;
 		const e = s + m[0].length;
 		if (overlaps(s, e)) continue;
 		out.push({ url: m[1], text: "", kind: "angle", start: s, end: e });
 		taken.push([s, e]);
 	}
-	for (const m of text.matchAll(/https?:\/\/[^\s<>"'`\]\[]+/g)) {
-		const s = m.index!;
+	for (const m of text.matchAll(/https?:\/\/[^\s<>"'`\][]+/g)) {
+		const s = m.index;
 		const url = trimUrl(m[0]);
 		const e = s + url.length;
 		if (overlaps(s, e)) continue;

@@ -1,6 +1,9 @@
 // Resolve `import ... from "obsidian"` to the test stub.
 import { register } from "node:module";
 
+// Obsidian runs plugins in a browser window; code uses window.setTimeout for popout compatibility.
+globalThis.window ??= globalThis;
+
 register(
 	"data:text/javascript," +
 		encodeURIComponent(`

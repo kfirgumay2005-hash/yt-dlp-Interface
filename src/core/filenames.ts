@@ -16,12 +16,20 @@ export function splitExt(fileName: string): { base: string; ext: string } {
 	return { base, ext };
 }
 
+/** Remove ASCII control characters (U+0000–U+001F and U+007F), except those in `keep`. */
+export function stripControlChars(s: string, keep = ""): string {
+	let out = "";
+	for (const ch of s) {
+		const c = ch.charCodeAt(0);
+		if ((c < 0x20 || c === 0x7f) && !keep.includes(ch)) continue;
+		out += ch;
+	}
+	return out;
+}
+
 /** Make one path component safe on every OS (Windows rules are the strictest). */
 export function sanitizeFileName(name: string, fallback = "download"): string {
-	let s = name
-		.normalize("NFC")
-		.replace(/[\t\n\r]/g, " ")
-		.replace(/[\u0000-\u001f\u007f]/g, "")
+	let s = stripControlChars(name.normalize("NFC").replace(/[\t\n\r]/g, " "))
 		// "a: b" reads better as "a - b"; the other forbidden characters are simply removed.
 		.replace(/\s*:\s+/g, " - ")
 		.replace(/[\\/]/g, " ")

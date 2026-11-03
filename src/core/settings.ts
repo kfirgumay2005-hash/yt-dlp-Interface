@@ -242,12 +242,12 @@ export function sanitizeSettings(s: YtDlpSettings): YtDlpSettings {
 	const out = { ...s } as Record<string, unknown>;
 	const defaults = DEFAULT_SETTINGS as unknown as Record<string, unknown>;
 	for (const [k, allowed] of Object.entries(ENUM_SETTINGS)) {
-		if (!allowed!.includes(out[k] as string)) out[k] = defaults[k];
+		if (!allowed.includes(out[k] as string)) out[k] = defaults[k];
 	}
 	for (const [k, r] of Object.entries(NUMBER_RANGES)) {
 		const v = out[k];
 		if (typeof v !== "number" || !Number.isFinite(v)) out[k] = defaults[k];
-		else out[k] = Math.min(r!.max, Math.max(r!.min, Math.round(v)));
+		else out[k] = Math.min(r.max, Math.max(r.min, Math.round(v)));
 	}
 	const vol = Number(out.playerVolume);
 	out.playerVolume = Number.isFinite(vol) ? Math.min(1, Math.max(0, vol)) : defaults.playerVolume;

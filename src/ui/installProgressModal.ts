@@ -83,7 +83,7 @@ class InstallProgressModal extends Modal {
 		this.stageEl.setText(p.message);
 		if (p.fraction !== undefined && Number.isFinite(p.fraction)) {
 			this.barEl.removeClass("is-indeterminate");
-			this.barFill.style.width = `${Math.round(Math.min(1, Math.max(0, p.fraction)) * 100)}%`;
+			this.barFill.setCssProps({ "--ytdlp-progress": `${Math.round(Math.min(1, Math.max(0, p.fraction)) * 100)}%` });
 		} else if (p.stage !== "download") {
 			this.barEl.addClass("is-indeterminate");
 		}
@@ -99,7 +99,7 @@ class InstallProgressModal extends Modal {
 			if (this.ac.signal.aborted) break;
 			this.paintSteps(i);
 			this.barEl.addClass("is-indeterminate");
-			this.barFill.style.width = "0%";
+			this.barFill.setCssProps({ "--ytdlp-progress": "0%" });
 			try {
 				const msg = await this.steps[i].run((p) => this.report(p), this.ac.signal);
 				this.outcome.messages.push(`✓ ${msg}`);
@@ -118,7 +118,7 @@ class InstallProgressModal extends Modal {
 		this.running = false;
 		this.paintSteps(this.steps.length);
 		this.barEl.removeClass("is-indeterminate");
-		this.barFill.style.width = this.outcome.ok ? "100%" : this.barFill.style.width;
+		if (this.outcome.ok) this.barFill.setCssProps({ "--ytdlp-progress": "100%" });
 		this.barEl.toggleClass("is-error", !this.outcome.ok);
 		this.stageEl.empty();
 		this.stageEl.toggleClass("is-error", !this.outcome.ok);
