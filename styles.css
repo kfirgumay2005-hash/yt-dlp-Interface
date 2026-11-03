@@ -2114,3 +2114,14 @@ input.ytdlp-player-volume {
 	padding: 0 0 var(--size-4-2);
 	word-break: break-all;
 }
+
+/* Native settings (Obsidian 1.13+): content a row adds below itself */
+.ytdlp-setting-extra:empty {
+	display: none;
+}
+.ytdlp-setting-extra {
+	padding: 0 0 var(--size-4-3);
+}
+.setting-item.ytdlp-hosts-setting {
+	border-bottom: none;
+}

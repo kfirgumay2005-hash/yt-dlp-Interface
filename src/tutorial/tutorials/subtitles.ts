@@ -1,16 +1,17 @@
 import type { TutorialDef } from "../types.ts";
+import { categoryNav, showCategoryList } from "../targets.ts";
 
 export const subtitlesTutorial: TutorialDef = {
 	id: "subtitles",
 	title: "Subtitles",
-	version: 1,
+	version: 2,
 	description: "Download subtitles in your languages, clean up YouTube's auto-captions and embed them in the video.",
 	steps: [
 		{
 			title: "Subtitles settings",
 			body: "Everything about subtitles is in this category.",
-			prepare: (p) => p.openSettings({ category: "subtitles" }),
-			target: '[data-ytdlp-category-nav="subtitles"]',
+			prepare: showCategoryList("subtitles"),
+			target: categoryNav("subtitles"),
 		},
 		{
 			title: "Turn them on",

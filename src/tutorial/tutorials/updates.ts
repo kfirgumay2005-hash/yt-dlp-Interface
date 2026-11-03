@@ -1,9 +1,10 @@
 import type { TutorialDef } from "../types.ts";
+import { categoryNav, showCategoryList } from "../targets.ts";
 
 export const updatesTutorial: TutorialDef = {
 	id: "updates",
 	title: "Updates",
-	version: 1,
+	version: 2,
 	description: "Keep yt-dlp working: update checks, channels, automatic updates and the update notice.",
 	steps: [
 		{
@@ -13,8 +14,8 @@ export const updatesTutorial: TutorialDef = {
 		{
 			title: "Updates category",
 			body: "Everything about updates lives here.",
-			prepare: (p) => p.openSettings({ category: "updates" }),
-			target: '[data-ytdlp-category-nav="updates"]',
+			prepare: showCategoryList("updates"),
+			target: categoryNav("updates"),
 		},
 		{
 			title: "Check now",

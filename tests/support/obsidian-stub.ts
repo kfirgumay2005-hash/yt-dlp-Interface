@@ -68,3 +68,6 @@ export class Events {}
 export class Vault {}
 export const editorInfoField = {};
 export const editorLivePreviewField = {};
+export function requireApiVersion(): boolean {
+	return false;
+}

@@ -18,7 +18,9 @@ These rules apply to every change in this repo, by anyone (human or AI).
    no constructor parameter properties; import with explicit `.ts` extensions).
 5. **Keep the settings search index in sync.** Every setting is registered exactly once in
    `src/settings/definitions/` with its category, name, description and keywords. The category view
-   and the search results both come from that registry.
+   and the search results both come from that registry. On Obsidian 1.13+ the same registry becomes
+   native settings pages (`src/settings/nativeSettings.ts`), so a setting also appears in Obsidian's own
+   settings search; older versions use the classic tab (`display()`).
 
 ## Layout
 

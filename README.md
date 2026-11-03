@@ -42,7 +42,7 @@ Download video and audio from YouTube and hundreds of other sites with [yt-dlp](
 - **Fill in video titles**: turns bare YouTube links in a note into `[Real title](link)`.
 - **In-note player** (optional, off by default): YouTube links become a native player with quality, speed, picture-in-picture, fullscreen and keyboard shortcuts.
 - **Offline copies**: *Save offline* keeps the video and the audio as two files that play in sync without internet.
-- **Settings**: grouped into categories, with one search box across all of them.
+- **Settings**: grouped into categories. On Obsidian 1.13+ each category is a native settings page and every setting shows up in Obsidian's settings search; on older versions the tab has its own category bar and search box.
 - **Interactive tutorials** for every feature: they point at the real buttons and wait for you to try them.
 
 ## Installation

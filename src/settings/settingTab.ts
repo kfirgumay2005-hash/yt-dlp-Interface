@@ -1,4 +1,4 @@
-import { App, Notice, PluginSettingTab, Setting, setIcon } from "obsidian";
+import { App, Notice, PluginSettingTab, Setting, setIcon, type SettingDefinitionItem } from "obsidian";
 import { highlightSegments, searchSettings, type Range } from "../core/settingsSearch.ts";
 import { resetKeys, type SettingKey } from "../core/settings.ts";
 import { log } from "../core/log.ts";
@@ -6,6 +6,7 @@ import type YtDlpPlugin from "../main.ts";
 import { confirm } from "../ui/confirmModal.ts";
 import { CATEGORIES, CATEGORY_NAMES, CATEGORY_ORDER, categoryInfo, type CategoryId } from "./categories.ts";
 import { ALL_SETTINGS } from "./definitions/index.ts";
+import { buildSettingDefinitions, nativeSettings, updateNativeTab } from "./nativeSettings.ts";
 import { visibleDefs, type SettingDef } from "./registry.ts";
 
 function highlighted(text: string, ranges: readonly Range[]): DocumentFragment {
@@ -50,6 +51,21 @@ export class YtDlpSettingTab extends PluginSettingTab {
 		return CATEGORIES.filter((c) => (!c.platforms || c.platforms.includes(process.platform)) && defs.some((d) => d.category === c.id)).map(
 			(c) => c.id,
 		);
+	}
+
+	/**
+	 * Obsidian 1.13+: the tab is drawn natively from these (one page per category) and every setting
+	 * shows up in Obsidian's settings search. Older versions call display() instead.
+	 */
+	override getSettingDefinitions(): SettingDefinitionItem[] {
+		if (!nativeSettings()) return [];
+		return buildSettingDefinitions({
+			plugin: this.plugin,
+			categories: () => this.categories(),
+			defsOf: (id) => this.defs().filter((d) => d.category === id),
+			resetCategory: (id, keys) => this.resetCategory(id, keys),
+			rerender: () => updateNativeTab(this),
+		});
 	}
 
 	override display(): void {
@@ -251,6 +267,7 @@ export class YtDlpSettingTab extends PluginSettingTab {
 		await this.plugin.saveSettings();
 		await this.plugin.onSettingsReset(keys);
 		new Notice(`${categoryInfo(id).name} settings reset.`);
-		this.refresh();
+		if (nativeSettings()) updateNativeTab(this);
+		else this.refresh();
 	}
 }
