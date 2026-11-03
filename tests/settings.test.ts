@@ -1,0 +1,69 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+	DEFAULT_SETTINGS,
+	exportSettingsJson,
+	importSettingsJson,
+	loadPersisted,
+	mergeWithDefaults,
+	resetKeys,
+} from "../src/core/settings.ts";
+
+test("loadPersisted fills defaults for empty / garbage data", () => {
+	for (const raw of [null, undefined, 42, "x", [], {}]) {
+		const d = loadPersisted(raw);
+		assert.deepEqual(d.settings, DEFAULT_SETTINGS);
+		assert.equal(d.state.firstRunDone, false);
+		assert.deepEqual(d.state.tutorials, { completed: {}, known: {} });
+	}
+});
+
+test("loadPersisted keeps valid values and drops wrong types / unknown keys", () => {
+	const d = loadPersisted({
+		settings: { ytDlpPath: "C:\\y.exe", debugLogging: "yes", bogus: 1 },
+		state: {
+			firstRunDone: true,
+			tutorials: { completed: { welcome: 1 }, known: { welcome: 1 }, resume: { id: "welcome", step: 2 } },
+			tools: { "yt-dlp": { found: true, checkedAt: 5 } },
+		},
+	});
+	assert.equal(d.settings.ytDlpPath, "C:\\y.exe");
+	assert.equal(d.settings.debugLogging, false);
+	assert.ok(!("bogus" in d.settings));
+	assert.equal(d.state.firstRunDone, true);
+	assert.deepEqual(d.state.tutorials.completed, { welcome: 1 });
+	assert.deepEqual(d.state.tutorials.resume, { id: "welcome", step: 2 });
+	assert.equal(d.state.tools["yt-dlp"]?.found, true);
+});
+
+test("mergeWithDefaults does not share references with defaults", () => {
+	const defaults = { list: [1, 2], nested: { a: 1 } };
+	const m = mergeWithDefaults(defaults, {});
+	m.list.push(3);
+	m.nested.a = 9;
+	assert.deepEqual(defaults, { list: [1, 2], nested: { a: 1 } });
+});
+
+test("resetKeys resets only the given keys", () => {
+	const s = { ...DEFAULT_SETTINGS, ytDlpPath: "x", debugLogging: true };
+	const r = resetKeys(s, ["ytDlpPath"]);
+	assert.equal(r.ytDlpPath, "");
+	assert.equal(r.debugLogging, true);
+	assert.equal(s.ytDlpPath, "x");
+});
+
+test("export / import round trip", () => {
+	const s = { ...DEFAULT_SETTINGS, ffmpegPath: "C:\\ff\\ffmpeg.exe", showNewFeatureTutorials: false };
+	const r = importSettingsJson(exportSettingsJson(s, "0.1.0"));
+	assert.deepEqual(r.settings, s);
+	assert.deepEqual(r.ignored, []);
+});
+
+test("import rejects foreign JSON and reports ignored keys", () => {
+	assert.throws(() => importSettingsJson("{nope"), /not valid JSON/);
+	assert.throws(() => importSettingsJson('{"a":1}'), /not a yt-dlp settings export/);
+	const r = importSettingsJson(JSON.stringify({ kind: "yt-dlp-obsidian-settings", settings: { denoPath: "d", future: 1, debugLogging: "no" } }));
+	assert.equal(r.settings.denoPath, "d");
+	assert.equal(r.settings.debugLogging, false);
+	assert.deepEqual(r.ignored.sort(), ["debugLogging", "future"]);
+});

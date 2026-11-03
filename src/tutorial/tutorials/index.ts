@@ -1,0 +1,10 @@
+/**
+ * All tutorials. Every feature has one (rule 2 in CLAUDE.md). Bump a tutorial's version when its
+ * feature changes so users are offered it again.
+ */
+
+import type { TutorialDef } from "../types.ts";
+import { settingsSearchTutorial } from "./settingsSearch.ts";
+import { welcomeTutorial } from "./welcome.ts";
+
+export const ALL_TUTORIALS: TutorialDef[] = [welcomeTutorial, settingsSearchTutorial];

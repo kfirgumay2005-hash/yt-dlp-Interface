@@ -1,0 +1,157 @@
+/**
+ * The settings model, its defaults and the persisted data shape. Pure.
+ * Every field here must be registered in src/settings/definitions/ (rule 5 in CLAUDE.md).
+ */
+
+export interface YtDlpSettings {
+	// Tools
+	ytDlpPath: string;
+	ffmpegPath: string;
+	denoPath: string;
+	pythonPath: string;
+
+	// Tutorials
+	showNewFeatureTutorials: boolean;
+
+	// Advanced
+	debugLogging: boolean;
+}
+
+export const DEFAULT_SETTINGS: YtDlpSettings = {
+	ytDlpPath: "",
+	ffmpegPath: "",
+	denoPath: "",
+	pythonPath: "",
+
+	showNewFeatureTutorials: true,
+
+	debugLogging: false,
+};
+
+export type SettingKey = keyof YtDlpSettings;
+
+/** Cached result of the last detection of one tool. */
+export interface ToolStatusCache {
+	found: boolean;
+	path?: string;
+	version?: string;
+	source?: string;
+	checkedAt: number;
+}
+
+export interface TutorialProgressState {
+	/** Tutorials completed, with the tutorial version that was completed. */
+	completed: Record<string, number>;
+	/** Tutorials the user has been offered or that existed at install time, with the version known. */
+	known: Record<string, number>;
+	/** A tutorial interrupted part-way (e.g. by a reload). */
+	resume?: { id: string; step: number };
+}
+
+export interface PluginState {
+	/** True once the first-run flow (setup + welcome tutorial offer) has been shown. */
+	firstRunDone: boolean;
+	/** Plugin version that last ran, to detect updates. */
+	lastVersion: string;
+	tutorials: TutorialProgressState;
+	tools: Partial<Record<string, ToolStatusCache>>;
+}
+
+export interface PersistedData {
+	schema: 1;
+	settings: YtDlpSettings;
+	state: PluginState;
+}
+
+export const DEFAULT_STATE: PluginState = {
+	firstRunDone: false,
+	lastVersion: "",
+	tutorials: { completed: {}, known: {} },
+	tools: {},
+};
+
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+	return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+/**
+ * Overlay `saved` on top of `defaults`: unknown keys are dropped, and a saved value is only
+ * accepted when its type matches the default's type (so a corrupt data.json can't break the plugin).
+ * Nested plain objects are merged recursively; arrays are taken as a whole.
+ */
+export function mergeWithDefaults<T extends object>(defaults: T, saved: unknown): T {
+	const out = structuredClone(defaults) as Record<string, unknown>;
+	if (!isPlainObject(saved)) return out as T;
+	for (const key of Object.keys(out)) {
+		if (!(key in saved)) continue;
+		const d = out[key];
+		const s = saved[key];
+		if (isPlainObject(d)) {
+			// Record-like defaults ({}) accept any saved object as-is.
+			if (Object.keys(d).length === 0) {
+				if (isPlainObject(s)) out[key] = structuredClone(s);
+			} else {
+				out[key] = mergeWithDefaults(d, s);
+			}
+		} else if (Array.isArray(d)) {
+			if (Array.isArray(s)) out[key] = structuredClone(s);
+		} else if (d === undefined || d === null || typeof d === typeof s) {
+			out[key] = s;
+		}
+	}
+	return out as T;
+}
+
+export function loadPersisted(raw: unknown): PersistedData {
+	const obj = isPlainObject(raw) ? raw : {};
+	const state = mergeWithDefaults(DEFAULT_STATE, obj.state);
+	// Optional fields aren't in the defaults; carry them over when well-formed.
+	const savedTut = isPlainObject(obj.state) && isPlainObject(obj.state.tutorials) ? obj.state.tutorials : undefined;
+	const resume = savedTut?.resume;
+	if (isPlainObject(resume) && typeof resume.id === "string" && typeof resume.step === "number") {
+		state.tutorials.resume = { id: resume.id, step: resume.step };
+	}
+	return {
+		schema: 1,
+		settings: mergeWithDefaults(DEFAULT_SETTINGS, obj.settings),
+		state,
+	};
+}
+
+/** Return a copy of `settings` with `keys` reset to their defaults. */
+export function resetKeys(settings: YtDlpSettings, keys: readonly SettingKey[]): YtDlpSettings {
+	const out = { ...settings } as Record<string, unknown>;
+	for (const k of keys) out[k] = structuredClone(DEFAULT_SETTINGS[k]);
+	return out as unknown as YtDlpSettings;
+}
+
+/** Settings export: a JSON document with a marker so imports can be validated. */
+export function exportSettingsJson(settings: YtDlpSettings, pluginVersion: string): string {
+	return JSON.stringify({ kind: "yt-dlp-obsidian-settings", pluginVersion, settings }, null, 2);
+}
+
+export interface ImportResult {
+	settings: YtDlpSettings;
+	/** Keys present in the file that are unknown or had the wrong type and were ignored. */
+	ignored: string[];
+}
+
+export function importSettingsJson(json: string): ImportResult {
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(json);
+	} catch {
+		throw new Error("The file is not valid JSON.");
+	}
+	if (!isPlainObject(parsed) || parsed.kind !== "yt-dlp-obsidian-settings" || !isPlainObject(parsed.settings)) {
+		throw new Error("This is not a yt-dlp settings export.");
+	}
+	const saved = parsed.settings;
+	const settings = mergeWithDefaults(DEFAULT_SETTINGS, saved);
+	const ignored = Object.keys(saved).filter((k) => {
+		if (!(k in DEFAULT_SETTINGS)) return true;
+		const d = (DEFAULT_SETTINGS as unknown as Record<string, unknown>)[k];
+		return Array.isArray(d) ? !Array.isArray(saved[k]) : typeof d !== typeof saved[k];
+	});
+	return { settings, ignored };
+}

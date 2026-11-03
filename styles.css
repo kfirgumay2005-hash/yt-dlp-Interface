@@ -1,0 +1,602 @@
+/* ============================================================ yt-dlp plugin styles */
+
+.ytdlp-hidden {
+	display: none !important;
+}
+
+.ytdlp-spin svg {
+	animation: ytdlp-spin 1s linear infinite;
+}
+
+@keyframes ytdlp-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+.ytdlp-badge {
+	display: inline-block;
+	font-size: var(--font-ui-smaller);
+	padding: 1px 8px;
+	border-radius: var(--radius-l);
+	background: var(--background-modifier-hover);
+	color: var(--text-muted);
+	white-space: nowrap;
+}
+
+.ytdlp-badge-completed {
+	background: rgba(var(--color-green-rgb), 0.15);
+	color: var(--color-green);
+}
+
+.ytdlp-badge-outdated {
+	background: rgba(var(--color-orange-rgb), 0.15);
+	color: var(--color-orange);
+}
+
+.ytdlp-badge-not-started {
+	background: rgba(var(--color-accent-rgb, 124, 58, 237), 0.15);
+	color: var(--text-accent);
+}
+
+.ytdlp-link-button {
+	background: none !important;
+	box-shadow: none !important;
+	border: none;
+	padding: 0;
+	height: auto;
+	color: var(--text-normal);
+	font-weight: var(--font-semibold);
+	cursor: pointer;
+}
+
+.ytdlp-link-button:hover {
+	color: var(--text-accent);
+	text-decoration: underline;
+}
+
+.ytdlp-spacer {
+	flex: 1;
+}
+
+/* ------------------------------------------------------------ settings tab */
+
+.ytdlp-settings {
+	container-type: inline-size;
+}
+
+.ytdlp-settings-top {
+	position: sticky;
+	top: calc(-1 * var(--size-4-4, 16px));
+	z-index: 2;
+	background: var(--background-primary);
+	padding: var(--size-4-2) 0 var(--size-4-3);
+	margin-bottom: var(--size-4-2);
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.ytdlp-settings-search-wrap {
+	position: relative;
+	display: flex;
+	align-items: center;
+}
+
+.ytdlp-settings-search-icon {
+	position: absolute;
+	left: 10px;
+	display: flex;
+	color: var(--text-faint);
+	pointer-events: none;
+}
+
+.ytdlp-settings-search-icon svg {
+	width: 16px;
+	height: 16px;
+}
+
+input.ytdlp-settings-search {
+	width: 100%;
+	padding-left: 34px;
+	height: 36px;
+	font-size: var(--font-ui-medium);
+}
+
+.ytdlp-settings-layout {
+	display: flex;
+	gap: var(--size-4-6);
+	align-items: flex-start;
+}
+
+.ytdlp-settings-nav {
+	flex: 0 0 190px;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	position: sticky;
+	top: 60px;
+}
+
+.ytdlp-settings-nav-item {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	justify-content: flex-start;
+	width: 100%;
+	padding: 6px 10px;
+	height: auto;
+	background: transparent;
+	box-shadow: none;
+	border-radius: var(--radius-s);
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	text-align: left;
+	cursor: pointer;
+}
+
+.ytdlp-settings-nav-item:hover {
+	background: var(--background-modifier-hover);
+	color: var(--text-normal);
+}
+
+.ytdlp-settings-nav-item.is-active {
+	background: var(--background-modifier-active-hover);
+	color: var(--text-normal);
+	font-weight: var(--font-semibold);
+}
+
+.ytdlp-settings-nav-icon {
+	display: flex;
+}
+
+.ytdlp-settings-nav-icon svg {
+	width: 16px;
+	height: 16px;
+}
+
+.ytdlp-settings.is-searching .ytdlp-settings-nav-item {
+	opacity: 0.7;
+}
+
+.ytdlp-settings-body {
+	flex: 1;
+	min-width: 0;
+}
+
+/* Narrow: categories become tabs on top. */
+@container (max-width: 640px) {
+	.ytdlp-settings-layout {
+		flex-direction: column;
+		gap: var(--size-4-2);
+	}
+
+	.ytdlp-settings-nav {
+		flex: none;
+		position: static;
+		flex-direction: row;
+		flex-wrap: wrap;
+		gap: 4px;
+		width: 100%;
+	}
+
+	.ytdlp-settings-nav-item {
+		width: auto;
+		padding: 4px 10px;
+	}
+}
+
+.ytdlp-settings-category-header {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-3);
+	margin-bottom: var(--size-4-2);
+}
+
+.ytdlp-settings-category-title {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	margin: 0;
+	flex: 1;
+}
+
+.ytdlp-settings-category-icon {
+	display: flex;
+	color: var(--text-muted);
+}
+
+.ytdlp-settings-reset-category {
+	font-size: var(--font-ui-smaller);
+}
+
+.ytdlp-settings-results-count {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	margin-bottom: var(--size-4-2);
+}
+
+.ytdlp-settings-results-category {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	margin-top: var(--size-4-4);
+	padding-bottom: var(--size-4-1);
+	border-bottom: 1px solid var(--background-modifier-border);
+	font-size: var(--font-ui-medium);
+}
+
+.ytdlp-settings-empty {
+	text-align: center;
+	padding: var(--size-4-12) var(--size-4-4);
+	color: var(--text-muted);
+}
+
+.ytdlp-settings-empty-title {
+	font-size: var(--font-ui-large);
+	color: var(--text-normal);
+	margin-bottom: var(--size-4-2);
+}
+
+mark.ytdlp-search-hit {
+	background: var(--text-highlight-bg);
+	color: inherit;
+	border-radius: 2px;
+	padding: 0 1px;
+}
+
+.ytdlp-search-keyword-hint {
+	font-size: var(--font-ui-smaller);
+	color: var(--text-faint);
+	margin-top: 2px;
+}
+
+/* ------------------------------------------------------------ tools rows */
+
+.ytdlp-tool-status {
+	margin-top: var(--size-4-1);
+}
+
+.ytdlp-tool-status-line {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-weight: var(--font-medium);
+}
+
+.ytdlp-tool-status-icon {
+	display: flex;
+}
+
+.ytdlp-tool-status-icon svg {
+	width: 16px;
+	height: 16px;
+}
+
+.ytdlp-tool-status-line.is-ok {
+	color: var(--color-green);
+}
+
+.ytdlp-tool-status-line.is-warning {
+	color: var(--color-orange);
+}
+
+.ytdlp-tool-status-line.is-missing {
+	color: var(--color-red);
+}
+
+.ytdlp-tool-path {
+	margin-top: 2px;
+	word-break: break-all;
+	user-select: text;
+}
+
+.ytdlp-tool-path code {
+	font-size: var(--font-ui-smaller);
+}
+
+.ytdlp-tool-source {
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+}
+
+.ytdlp-tool-warning {
+	color: var(--color-orange);
+	font-size: var(--font-ui-smaller);
+	margin-top: 4px;
+}
+
+.ytdlp-tool-error pre {
+	white-space: pre-wrap;
+	word-break: break-all;
+	font-size: var(--font-ui-smaller);
+	user-select: text;
+	max-height: 200px;
+	overflow: auto;
+}
+
+.ytdlp-path-row .setting-item-control {
+	flex-wrap: wrap;
+}
+
+input.ytdlp-path-input {
+	min-width: 260px;
+	font-family: var(--font-monospace);
+	font-size: var(--font-ui-smaller);
+}
+
+.ytdlp-path-test-result:not(:empty) {
+	font-size: var(--font-ui-smaller);
+	padding: 0 0 var(--size-4-2);
+	color: var(--text-muted);
+	word-break: break-all;
+}
+
+.ytdlp-path-test-result.is-ok {
+	color: var(--color-green);
+}
+
+.ytdlp-path-test-result.is-error {
+	color: var(--color-red);
+}
+
+/* ------------------------------------------------------------ tutorials list */
+
+.ytdlp-tutorials-row > .setting-item {
+	border-bottom: none;
+}
+
+.ytdlp-tutorial-list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
+	margin-bottom: var(--size-4-4);
+}
+
+.ytdlp-tutorial-item {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-3);
+	padding: var(--size-4-2) var(--size-4-3);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+}
+
+.ytdlp-tutorial-text {
+	flex: 1;
+	min-width: 0;
+}
+
+.ytdlp-tutorial-title {
+	font-weight: var(--font-semibold);
+}
+
+.ytdlp-tutorial-desc {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+.ytdlp-tutorial-suggestion-head {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	justify-content: space-between;
+}
+
+.ytdlp-tutorial-suggestion-desc {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+/* ------------------------------------------------------------ tutorial overlay */
+
+.ytdlp-tutorial-layer {
+	position: fixed;
+	inset: 0;
+	z-index: 10000;
+	pointer-events: none;
+}
+
+.ytdlp-tutorial-layer:not(.has-target) {
+	background: rgba(0, 0, 0, 0.35);
+}
+
+.ytdlp-tutorial-ring {
+	position: fixed;
+	border-radius: var(--radius-m);
+	border: 2px solid var(--interactive-accent);
+	box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35);
+	transition: left 0.15s, top 0.15s, width 0.15s, height 0.15s;
+	pointer-events: none;
+}
+
+.ytdlp-tutorial-ring.is-hidden {
+	display: none;
+}
+
+.ytdlp-tutorial-card {
+	position: fixed;
+	width: min(340px, calc(100vw - 24px));
+	pointer-events: auto;
+	background: var(--background-primary);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-l);
+	box-shadow: var(--shadow-l);
+	padding: var(--size-4-3) var(--size-4-4) var(--size-4-3);
+	color: var(--text-normal);
+}
+
+.ytdlp-tutorial-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--size-4-2);
+}
+
+.ytdlp-tutorial-kicker {
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+}
+
+.ytdlp-tutorial-card .ytdlp-tutorial-title {
+	font-size: var(--font-ui-medium);
+	margin: var(--size-4-1) 0;
+}
+
+.ytdlp-tutorial-body {
+	font-size: var(--font-ui-small);
+	line-height: 1.45;
+}
+
+.ytdlp-tutorial-hint {
+	margin-top: var(--size-4-2);
+	font-size: var(--font-ui-smaller);
+	color: var(--text-accent);
+	font-weight: var(--font-medium);
+}
+
+.ytdlp-tutorial-hint.is-muted {
+	color: var(--text-faint);
+	font-weight: normal;
+}
+
+.ytdlp-tutorial-dots {
+	display: flex;
+	gap: 4px;
+	margin: var(--size-4-3) 0 var(--size-4-2);
+}
+
+.ytdlp-tutorial-dots span {
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: var(--background-modifier-border);
+}
+
+.ytdlp-tutorial-dots span.is-active {
+	background: var(--interactive-accent);
+}
+
+.ytdlp-tutorial-actions {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+}
+
+.ytdlp-tutorial-spacer {
+	flex: 1;
+}
+
+.ytdlp-tutorial-skip {
+	background: transparent !important;
+	box-shadow: none !important;
+	color: var(--text-muted);
+	padding: 0 4px;
+}
+
+/* ------------------------------------------------------------ notices */
+
+.ytdlp-offer {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
+}
+
+.ytdlp-offer-title {
+	font-weight: var(--font-semibold);
+}
+
+.ytdlp-offer-row {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	justify-content: space-between;
+}
+
+.ytdlp-offer-later {
+	align-self: flex-end;
+}
+
+/* ------------------------------------------------------------ setup modal */
+
+.ytdlp-setup-modal {
+	width: min(640px, 92vw);
+}
+
+.ytdlp-setup-list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
+}
+
+.ytdlp-setup-row {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--size-4-3);
+	padding: var(--size-4-3);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+}
+
+.ytdlp-setup-icon {
+	display: flex;
+	padding-top: 2px;
+	color: var(--text-faint);
+}
+
+.ytdlp-setup-row.is-ok .ytdlp-setup-icon {
+	color: var(--color-green);
+}
+
+.ytdlp-setup-row.is-missing .ytdlp-setup-icon {
+	color: var(--color-red);
+}
+
+.ytdlp-setup-main {
+	flex: 1;
+	min-width: 0;
+}
+
+.ytdlp-setup-head {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+}
+
+.ytdlp-setup-name {
+	font-weight: var(--font-semibold);
+}
+
+.ytdlp-setup-purpose {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+.ytdlp-setup-state {
+	font-size: var(--font-ui-smaller);
+	margin-top: 2px;
+	word-break: break-all;
+	user-select: text;
+}
+
+.ytdlp-setup-actions {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.ytdlp-setup-note {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+.ytdlp-modal-footer {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	margin-top: var(--size-4-4);
+}
+
+@media (max-width: 560px) {
+	.ytdlp-setup-row {
+		flex-wrap: wrap;
+	}
+}

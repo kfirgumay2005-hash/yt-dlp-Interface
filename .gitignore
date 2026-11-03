@@ -1,0 +1,18 @@
+# Dependencies and build output
+node_modules/
+main.js
+*.js.map
+
+# Plugin runtime data (lives in the vault, never in the repo)
+data.json
+bin/
+hosts-backups/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Original design brief (kept locally)
+yt-dlp-plugin-prompt.md
