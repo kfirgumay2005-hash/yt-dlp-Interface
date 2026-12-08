@@ -257,7 +257,22 @@ export const DEFAULT_WINDOWS_HOSTS = [
 	"",
 ].join("\r\n");
 
-export const YOUTUBE_HOSTS = ["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be", "youtube-nocookie.com", "www.youtube-nocookie.com"];
+/** Addresses "Block YouTube" blocks by default. YouTube Music (music.youtube.com) is left open. */
+export const YOUTUBE_HOSTS = ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", "youtube-nocookie.com", "www.youtube-nocookie.com"];
+
+/** Every YouTube address the plugin knows (used to spot leftover blocks, e.g. in hosts.ics). */
+export const YOUTUBE_KNOWN_HOSTS = [...YOUTUBE_HOSTS, "music.youtube.com"];
+
+/**
+ * State of the YouTube block button for the given address list. "blocked": a main address
+ * (youtube.com / www.youtube.com, or any listed address when neither is listed) is blocked;
+ * "partial": only some other listed addresses are; "open": none.
+ */
+export function youtubeBlockState(f: HostsFile, hosts: readonly string[]): "blocked" | "partial" | "open" {
+	const main = hosts.filter((h) => h === "youtube.com" || h === "www.youtube.com");
+	if ((main.length ? main : hosts).some((h) => isBlocked(f, h))) return "blocked";
+	return hosts.some((h) => isBlocked(f, h)) ? "partial" : "open";
+}
 
 /** Timestamped backup name: hosts-YYYYMMDD-HHMMSS */
 export function backupName(d = new Date()): string {

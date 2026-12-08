@@ -3,7 +3,7 @@ import type { TutorialDef } from "../types.ts";
 export const hostsTutorial: TutorialDef = {
 	id: "hosts",
 	title: "Hosts file: block / unblock YouTube",
-	version: 2,
+	version: 3,
 	description: "Block YouTube (or any site) on this computer with one click, and unblock it again — safely, with backups.",
 	isAvailable: () => process.platform === "win32",
 	steps: [
@@ -23,6 +23,16 @@ export const hostsTutorial: TutorialDef = {
 			title: "One click",
 			body: "Block YouTube adds (or turns on) all YouTube addresses; Unblock turns them off. Windows asks for administrator permission each time — that's expected.",
 			target: '.ytdlp-view [data-ytdlp-hosts-toggle="true"]',
+		},
+		{
+			title: "Which addresses",
+			body: "Open “Addresses this button blocks” to see the list. Remove an address with ✕ (if it's blocked now, it's unblocked), or type one and press Add (if YouTube is blocked now, it's blocked right away). YouTube Music (music.youtube.com) isn't in the list by default — add it if you want it blocked too. Defaults puts the list back.",
+			prepare: async (p) => {
+				await p.openPanel("hosts");
+				const d = document.querySelector<HTMLDetailsElement>('.ytdlp-view [data-ytdlp-hosts-yt-list="true"]');
+				if (d) d.open = true;
+			},
+			target: '.ytdlp-view [data-ytdlp-hosts-yt-list="true"]',
 		},
 		{
 			title: "Any site",
@@ -53,8 +63,8 @@ export const hostsTutorial: TutorialDef = {
 			body: "Blocking YouTube also blocks yt-dlp. When you download from a blocked site, the plugin offers to unblock it just for the download and blocks it again afterwards — even if Obsidian restarts in between.",
 		},
 		{
-			title: "Status bar and commands",
-			body: "The status bar shows whether YouTube is blocked; click it to switch. Commands: Block YouTube, Unblock YouTube, Toggle YouTube block, Restore hosts backup…, Flush DNS cache, Reset hosts.ics….",
+			title: "Commands",
+			body: "The YouTube button lives only in the Hosts tab of the panel. Commands: Block YouTube, Unblock YouTube, Toggle YouTube block, Restore hosts backup…, Flush DNS cache, Reset hosts.ics….",
 		},
 	],
 };

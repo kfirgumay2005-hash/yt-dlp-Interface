@@ -117,3 +117,23 @@ test("hosts.ics summary and backup name", () => {
 	assert.equal(icsBackupName(new Date(2026, 10, 3, 9, 5, 7)), "hosts.ics-20261103-090507");
 	assert.deepEqual(backupsToPrune(["hosts.ics-20261103-090507", "hosts-20261103-090507"], 0), ["hosts-20261103-090507"]);
 });
+
+test("YouTube block list leaves YouTube Music open by default", async () => {
+	const { YOUTUBE_HOSTS, YOUTUBE_KNOWN_HOSTS } = await import("../src/core/hosts.ts");
+	assert.ok(!YOUTUBE_HOSTS.includes("music.youtube.com"));
+	assert.ok(YOUTUBE_HOSTS.includes("youtube.com") && YOUTUBE_HOSTS.includes("www.youtube.com"));
+	assert.ok(YOUTUBE_KNOWN_HOSTS.includes("music.youtube.com"));
+});
+
+test("youtubeBlockState follows the button's address list", async () => {
+	const { youtubeBlockState } = await import("../src/core/hosts.ts");
+	const list = ["youtube.com", "www.youtube.com", "youtu.be"];
+	assert.equal(youtubeBlockState(parseHosts(""), list), "open");
+	assert.equal(youtubeBlockState(parseHosts("127.0.0.1 www.youtube.com\r\n"), list), "blocked");
+	assert.equal(youtubeBlockState(parseHosts("127.0.0.1 youtu.be\r\n"), list), "partial");
+	// Blocked addresses that aren't in the list don't count.
+	assert.equal(youtubeBlockState(parseHosts("127.0.0.1 music.youtube.com\r\n"), list), "open");
+	// Without youtube.com / www.youtube.com in the list, any listed address counts as blocked.
+	assert.equal(youtubeBlockState(parseHosts("127.0.0.1 m.youtube.com\r\n"), ["m.youtube.com", "youtu.be"]), "blocked");
+	assert.equal(youtubeBlockState(parseHosts("127.0.0.1 youtube.com\r\n"), []), "open");
+});

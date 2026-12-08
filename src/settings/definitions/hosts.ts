@@ -1,7 +1,7 @@
 import { isIp } from "../../core/hosts.ts";
 import { DOH_HINT } from "../../hosts/hostsController.ts";
 import { HostsManager } from "../../ui/hostsManager.ts";
-import { dropdown, number, text, toggle } from "../controls.ts";
+import { dropdown, number, text } from "../controls.ts";
 import { defineSettings, type SettingDef } from "../registry.ts";
 
 const WIN = ["win32"];
@@ -52,13 +52,6 @@ export const hostsSettings: SettingDef[] = [
 		platforms: WIN,
 		min: 1,
 		max: 200,
-	}),
-	toggle("showHostsStatus", {
-		category: "hosts",
-		name: "YouTube status in the status bar",
-		desc: "Show whether YouTube is blocked; click to toggle. Takes effect after reloading the plugin.",
-		keywords: ["status bar", "indicator", "youtube", "blocked"],
-		platforms: WIN,
 	}),
 	...defineSettings([
 		{

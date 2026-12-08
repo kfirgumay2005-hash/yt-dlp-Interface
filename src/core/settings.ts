@@ -115,7 +115,6 @@ export interface YtDlpSettings {
 	hostsDefaultIp: string;
 	hostsBackupsKeep: number;
 	hostsTempUnblock: "ask" | "temporary" | "never";
-	showHostsStatus: boolean;
 
 	// Tutorials
 	showNewFeatureTutorials: boolean;
@@ -203,7 +202,6 @@ export const DEFAULT_SETTINGS: YtDlpSettings = {
 	hostsDefaultIp: "127.0.0.1",
 	hostsBackupsKeep: 20,
 	hostsTempUnblock: "ask",
-	showHostsStatus: true,
 
 	showNewFeatureTutorials: true,
 
@@ -334,6 +332,8 @@ export interface PluginState {
 	library: LibraryItem[];
 	/** Last tab shown in the side panel. */
 	lastTab: "download" | "search" | "queue" | "library" | "hosts" | "log";
+	/** True once music.youtube.com was taken out of a YouTube group saved by an older version. */
+	youtubeMusicMigrated: boolean;
 }
 
 export interface PersistedData {
@@ -357,6 +357,7 @@ export const DEFAULT_STATE: PluginState = {
 	pendingReblock: null,
 	library: [],
 	lastTab: "download",
+	youtubeMusicMigrated: false,
 };
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
@@ -407,11 +408,17 @@ export function loadPersisted(raw: unknown): PersistedData {
 		isPlainObject(pr) && Array.isArray(pr.hosts) && Array.isArray(pr.jobIds)
 			? { hosts: pr.hosts.filter((h): h is string => typeof h === "string"), jobIds: pr.jobIds.filter((h): h is string => typeof h === "string") }
 			: null;
-	return {
-		schema: 1,
-		settings: sanitizeSettings(mergeWithDefaults(DEFAULT_SETTINGS, obj.settings)),
-		state,
-	};
+	const settings = sanitizeSettings(mergeWithDefaults(DEFAULT_SETTINGS, obj.settings));
+	if (!state.youtubeMusicMigrated) {
+		settings.hostGroups = withoutYouTubeMusic(settings.hostGroups);
+		state.youtubeMusicMigrated = true;
+	}
+	return { schema: 1, settings, state };
+}
+
+/** Older versions put music.youtube.com in the YouTube group; YouTube Music is no longer blocked by default. */
+export function withoutYouTubeMusic(groups: HostGroup[]): HostGroup[] {
+	return groups.map((g) => (g.name.toLowerCase() === "youtube" ? { ...g, hosts: g.hosts.filter((h) => h !== "music.youtube.com") } : g));
 }
 
 /** Return a copy of `settings` with `keys` reset to their defaults. */

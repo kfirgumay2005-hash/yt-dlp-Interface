@@ -1,12 +1,12 @@
 /**
  * Everything around the hosts file inside Obsidian: friendly notices, groups (YouTube and user
- * presets), the "Block YouTube" toggle, the status-bar indicator, right-click items, and the
+ * presets), the "Block YouTube" toggle and its address list, right-click items, and the
  * download pre-flight that offers to unblock a site temporarily and blocks it again afterwards
  * (even after a reload).
  */
 
-import { Menu, Notice, setIcon } from "obsidian";
-import { addHost, hostRows, isBlocked, removeHost, setHostEnabled, wwwCounterpart, YOUTUBE_HOSTS, type HostsFile } from "../core/hosts.ts";
+import { Menu, Notice } from "obsidian";
+import { addHost, hostRows, isBlocked, removeHost, setHostEnabled, wwwCounterpart, YOUTUBE_HOSTS, youtubeBlockState, type HostsFile } from "../core/hosts.ts";
 import type { DownloadJob } from "../core/jobs.ts";
 import { log } from "../core/log.ts";
 import type { HostGroup } from "../core/settings.ts";
@@ -23,7 +23,6 @@ export const DOH_HINT =
 export class HostsController {
 	readonly service: HostsService;
 	private plugin: YtDlpPlugin;
-	private statusEl: HTMLElement | null = null;
 
 	constructor(plugin: YtDlpPlugin) {
 		this.plugin = plugin;
@@ -39,22 +38,61 @@ export class HostsController {
 	}
 
 	youtubeGroup(): HostGroup {
-		return this.groups.find((g) => g.name.toLowerCase() === "youtube") ?? { name: "YouTube", hosts: YOUTUBE_HOSTS };
+		return this.groups.find((g) => g.name.toLowerCase() === "youtube") ?? { name: "YouTube", hosts: [...YOUTUBE_HOSTS] };
+	}
+
+	/** The saved YouTube group, created when it was deleted. */
+	private ensureYouTubeGroup(): HostGroup {
+		let g = this.groups.find((x) => x.name.toLowerCase() === "youtube");
+		if (!g) {
+			g = { name: "YouTube", hosts: [...YOUTUBE_HOSTS] };
+			this.groups.unshift(g);
+		}
+		return g;
+	}
+
+	/**
+	 * Add addresses to the YouTube block button. When YouTube is blocked right now, they are
+	 * blocked at once too, so the list always matches what the button does.
+	 */
+	async addYouTubeHosts(hosts: string[]): Promise<void> {
+		const g = this.ensureYouTubeGroup();
+		const fresh = hosts.filter((h) => !g.hosts.includes(h));
+		if (fresh.length === 0) {
+			new Notice(`${hosts.join(", ")} is already in the YouTube list.`);
+			return;
+		}
+		const blockNow = this.youtubeBlocked();
+		g.hosts.push(...fresh);
+		await this.plugin.saveSettings();
+		if (blockNow) await this.change((f) => fresh.reduce((acc, h) => (isBlocked(acc, h) ? acc : addHost(acc, h, this.plugin.settings.hostsDefaultIp, true)), f), `${fresh.join(", ")} blocked`);
+		else this.service.notify();
+	}
+
+	/** Take an address off the YouTube block button; if it is blocked now, it is unblocked. */
+	async removeYouTubeHost(host: string): Promise<void> {
+		const g = this.ensureYouTubeGroup();
+		g.hosts = g.hosts.filter((h) => h !== host);
+		await this.plugin.saveSettings();
+		if (this.service.isBlocked(host)) await this.change((f) => setHostEnabled(f, host, false), `${host} unblocked`);
+		else this.service.notify();
+	}
+
+	/** Put the YouTube list back to the default addresses (doesn't touch the hosts file). */
+	async resetYouTubeHosts(): Promise<void> {
+		this.ensureYouTubeGroup().hosts = [...YOUTUBE_HOSTS];
+		await this.plugin.saveSettings();
+		this.service.notify();
 	}
 
 	groupOf(host: string): string {
 		return this.groups.find((g) => g.hosts.includes(host))?.name ?? "";
 	}
 
-	/**
-	 * "blocked": youtube.com or www.youtube.com is blocked; "partial": only some other YouTube
-	 * addresses are (e.g. just music.youtube.com); "open": none.
-	 */
+	/** State of the YouTube block button (see youtubeBlockState). */
 	youtubeState(): "blocked" | "partial" | "open" {
 		const snap = this.service.snapshot;
-		if (!snap) return "open";
-		if (["youtube.com", "www.youtube.com"].some((h) => isBlocked(snap.file, h))) return "blocked";
-		return this.youtubeGroup().hosts.some((h) => isBlocked(snap.file, h)) ? "partial" : "open";
+		return snap ? youtubeBlockState(snap.file, this.youtubeGroup().hosts) : "open";
 	}
 
 	/** True when YouTube's main addresses are blocked. */
@@ -69,8 +107,6 @@ export class HostsController {
 		} catch (e) {
 			log.warn("Couldn't read the hosts file", e);
 		}
-		this.mountStatus();
-		this.plugin.register(this.service.subscribe(() => this.paintStatus()));
 		MENU_EXTENSIONS.push((menu, ctx) => this.menuItems(menu, ctx.url));
 		this.plugin.downloads.preflights.push((jobs) => this.preflight(jobs));
 		this.plugin.downloads.onFinishedAny.push((job) => void this.maybeReblock(job));
@@ -185,39 +221,7 @@ export class HostsController {
 		await (this.youtubeBlocked() ? this.unblockYouTube() : this.blockYouTube());
 	}
 
-	// ---------------------------------------------------------------- status bar + menu
-
-	private mountStatus(): void {
-		if (!this.plugin.settings.showHostsStatus) return;
-		const el = this.plugin.addStatusBarItem();
-		el.addClass("ytdlp-hosts-status", "mod-clickable");
-		this.statusEl = el;
-		this.plugin.registerDomEvent(el, "click", () => void this.toggleYouTube());
-		this.plugin.registerDomEvent(el, "contextmenu", (e: MouseEvent) => {
-			e.preventDefault();
-			const m = new Menu();
-			m.addItem((i) => i.setTitle(this.youtubeBlocked() ? "Unblock YouTube" : "Block YouTube").setIcon("shield").onClick(() => void this.toggleYouTube()));
-			m.addItem((i) => i.setTitle("Open hosts manager").setIcon("list").onClick(() => void this.plugin.openPanel("hosts")));
-			m.showAtMouseEvent(e);
-		});
-		this.paintStatus();
-	}
-
-	private paintStatus(): void {
-		const el = this.statusEl;
-		if (!el) return;
-		el.empty();
-		const state = this.youtubeState();
-		const blocked = state === "blocked";
-		el.toggleClass("is-blocked", blocked);
-		el.toggleClass("is-partial", state === "partial");
-		setIcon(el.createSpan({ cls: "ytdlp-status-icon" }), blocked ? "shield-ban" : state === "partial" ? "shield-half" : "shield-check");
-		el.createSpan({ text: blocked ? "YouTube blocked" : state === "partial" ? "YouTube partly blocked" : "YouTube open" });
-		el.setAttr(
-			"aria-label",
-			blocked ? "YouTube is blocked in the hosts file. Click to unblock." : state === "partial" ? "Some YouTube addresses are blocked. Click to block all of them." : "YouTube isn't blocked. Click to block it in the hosts file.",
-		);
-	}
+	// ---------------------------------------------------------------- menu
 
 	private menuItems(menu: Menu, url: string): void {
 		if (!HostsService.supported()) return;

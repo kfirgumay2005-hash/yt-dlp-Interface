@@ -77,3 +77,17 @@ test("sanitizeSettings resets bad enum values and clamps numbers", () => {
 	assert.equal(s.updateCheckIntervalHours, 720);
 	assert.equal(sanitizeSettings({ ...DEFAULT_SETTINGS, updateCheckIntervalHours: Number.NaN }).updateCheckIntervalHours, 24);
 });
+
+test("music.youtube.com is taken out of a saved YouTube group once", async () => {
+	const { loadPersisted } = await import("../src/core/settings.ts");
+	const old = { settings: { hostGroups: [{ name: "YouTube", hosts: ["youtube.com", "music.youtube.com"] }, { name: "Music", hosts: ["music.youtube.com"] }] }, state: {} };
+	const a = loadPersisted(old);
+	assert.deepEqual(a.settings.hostGroups[0].hosts, ["youtube.com"]);
+	assert.deepEqual(a.settings.hostGroups[1].hosts, ["music.youtube.com"]);
+	assert.equal(a.state.youtubeMusicMigrated, true);
+	// Added back by the user after the migration: kept.
+	const b = loadPersisted({ settings: old.settings, state: { youtubeMusicMigrated: true } });
+	assert.deepEqual(b.settings.hostGroups[0].hosts, ["youtube.com", "music.youtube.com"]);
+	// Fresh install: the default group has no YouTube Music.
+	assert.ok(!loadPersisted({}).settings.hostGroups[0].hosts.includes("music.youtube.com"));
+});

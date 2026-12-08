@@ -1793,10 +1793,6 @@ input.ytdlp-time-input {
 	margin: 12px 0 6px;
 }
 
-.ytdlp-hosts-status.is-blocked {
-	color: var(--color-red);
-}
-
 .ytdlp-raw-hosts-modal {
 	width: min(820px, 94vw);
 }
@@ -2085,8 +2081,7 @@ input.ytdlp-player-volume {
 	margin-top: 2px;
 }
 
-.ytdlp-hosts-state.is-partial,
-.ytdlp-hosts-status.is-partial {
+.ytdlp-hosts-state.is-partial {
 	color: var(--color-orange);
 }
 
@@ -2119,4 +2114,57 @@ input.ytdlp-player-volume {
 .ytdlp-settings .setting-item.ytdlp-settings-category-header {
 	border: none;
 	padding: var(--size-4-2) 0;
+}
+
+/* Addresses the YouTube block button blocks */
+.ytdlp-hosts-yt-list {
+	margin: 6px 0 10px;
+}
+
+.ytdlp-hosts-yt-list > summary {
+	cursor: var(--cursor);
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+.ytdlp-hosts-yt-items {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	margin: 6px 0;
+}
+
+.ytdlp-hosts-yt-item {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.ytdlp-hosts-yt-host {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.ytdlp-hosts-yt-dot {
+	flex: 0 0 auto;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--background-modifier-border);
+}
+
+.ytdlp-hosts-yt-dot.is-blocked {
+	background: var(--color-red);
+}
+
+.ytdlp-hosts-yt-add {
+	display: flex;
+	gap: 6px;
+	flex-wrap: wrap;
+}
+
+.ytdlp-hosts-yt-add input {
+	flex: 1 1 160px;
+	min-width: 0;
 }

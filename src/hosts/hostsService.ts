@@ -13,7 +13,7 @@
 
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { backupName, backupsToPrune, DEFAULT_WINDOWS_HOSTS, icsBackupName, icsSummary, isBlocked, parseHosts, serializeHosts, YOUTUBE_HOSTS, type HostsFile } from "../core/hosts.ts";
+import { backupName, backupsToPrune, DEFAULT_WINDOWS_HOSTS, icsBackupName, icsSummary, isBlocked, parseHosts, serializeHosts, YOUTUBE_KNOWN_HOSTS, type HostsFile } from "../core/hosts.ts";
 import { log } from "../core/log.ts";
 import { run } from "../process/run.ts";
 
@@ -148,6 +148,11 @@ export class HostsService {
 		return () => this.listeners.delete(l);
 	}
 
+	/** Tell listeners to repaint (e.g. after the plugin's own groups changed). */
+	notify(): void {
+		this.emit();
+	}
+
 	private emit(): void {
 		for (const l of this.listeners) {
 			try {
@@ -164,7 +169,7 @@ export class HostsService {
 			const buf = await fs.promises.readFile(this.icsPath);
 			const utf8 = buf.toString("utf8");
 			const text = utf8.includes("�") ? buf.toString("latin1") : utf8;
-			const s = icsSummary(text, YOUTUBE_HOSTS);
+			const s = icsSummary(text, YOUTUBE_KNOWN_HOSTS);
 			this.ics = { exists: true, size: buf.length, entries: s.entries, youtubeBlocked: s.blocked };
 		} catch {
 			this.ics = { exists: false, size: 0, entries: 0, youtubeBlocked: [] };

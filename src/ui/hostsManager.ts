@@ -1,5 +1,5 @@
 /**
- * The hosts-file manager UI: quick YouTube toggle, add entry, the entries table (toggle, IP, host,
+ * The hosts-file manager UI: quick YouTube toggle and its address list, add entry, the entries table (toggle, IP, host,
  * group, delete), preset groups, raw editor and backups. Rendered in the panel's Hosts tab and in
  * Settings → Hosts file.
  */
@@ -21,6 +21,7 @@ export class HostsManager {
 	private filter = "";
 	private groupFilter = "";
 	private busy = false;
+	private ytListOpen = false;
 
 	constructor(plugin: YtDlpPlugin, el: HTMLElement) {
 		this.plugin = plugin;
@@ -78,6 +79,7 @@ export class HostsManager {
 		const reload = top.createEl("button", { cls: "clickable-icon", attr: { "aria-label": "Read the hosts file again" } });
 		setIcon(reload, "refresh-cw");
 		reload.addEventListener("click", () => void this.ctl.service.read());
+		this.paintYouTubeHosts(el);
 		const doh = el.createEl("details", { cls: "ytdlp-hosts-doh" });
 		doh.createEl("summary", { text: "Still opens in the browser?" });
 		doh.createDiv({ text: DOH_HINT });
@@ -97,6 +99,40 @@ export class HostsManager {
 		flush.addEventListener("click", () => void this.run(() => this.ctl.flushDns()));
 		el.createDiv({ cls: "ytdlp-muted", text: `File: ${this.ctl.service.hostsPath}. Every change asks for administrator permission (a Windows prompt) and backs the file up first.` });
 		this.paintIcs(el);
+	}
+
+	/** The addresses the YouTube button blocks: remove any, add more, or go back to the defaults. */
+	private paintYouTubeHosts(el: HTMLElement): void {
+		const hosts = this.ctl.youtubeGroup().hosts;
+		const box = el.createEl("details", { cls: "ytdlp-hosts-yt-list" });
+		box.dataset.ytdlpHostsYtList = "true";
+		box.open = this.ytListOpen;
+		box.addEventListener("toggle", () => (this.ytListOpen = box.open));
+		box.createEl("summary", { text: `Addresses this button blocks (${hosts.length})` });
+		const list = box.createDiv({ cls: "ytdlp-hosts-yt-items" });
+		if (hosts.length === 0) list.createDiv({ cls: "ytdlp-empty", text: "No addresses. Add one below." });
+		for (const h of hosts) {
+			const row = list.createDiv({ cls: "ytdlp-hosts-yt-item" });
+			const blocked = this.ctl.service.isBlocked(h);
+			row.createSpan({ cls: `ytdlp-hosts-yt-dot${blocked ? " is-blocked" : ""}`, attr: { "aria-label": blocked ? "Blocked now" : "Not blocked now" } });
+			row.createSpan({ cls: "ytdlp-mono ytdlp-hosts-yt-host", text: h });
+			const del = row.createEl("button", { cls: "clickable-icon", attr: { "aria-label": `Remove ${h} from the YouTube button${blocked ? " (it is unblocked)" : ""}` } });
+			setIcon(del, "x");
+			del.disabled = this.busy;
+			del.addEventListener("click", () => void this.run(() => this.ctl.removeYouTubeHost(h)));
+		}
+		const form = box.createEl("form", { cls: "ytdlp-hosts-yt-add" });
+		const input = form.createEl("input", { type: "text", attr: { placeholder: "Add an address, e.g. music.youtube.com", "aria-label": "Address to add" } });
+		form.createEl("button", { text: "Add", attr: { type: "submit" } });
+		const reset = form.createEl("button", { text: "Defaults", attr: { type: "button", "aria-label": "Go back to the default YouTube addresses" } });
+		const err = box.createDiv({ cls: "ytdlp-setting-error" });
+		form.addEventListener("submit", (e) => {
+			e.preventDefault();
+			const h = normalizeHostInput(input.value);
+			if (!isHostName(h)) return void err.setText(`“${input.value}” isn't a valid site name.`);
+			void this.run(() => this.ctl.addYouTubeHosts([h]));
+		});
+		reset.addEventListener("click", () => void this.run(() => this.ctl.resetYouTubeHosts()));
 	}
 
 	/** hosts.ics: a second file Windows reads; blocks there survive unblocking in the hosts file. */
