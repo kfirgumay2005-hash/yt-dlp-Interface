@@ -207,6 +207,52 @@ export function wwwCounterpart(host: string): string | null {
 	return null;
 }
 
+/**
+ * The addresses to add for what the user typed: with "add www." on, a host without "www." gets its
+ * "www." twin too ("example.com" -> ["example.com", "www.example.com"]).
+ */
+export function withWww(host: string, addWww: boolean): string[] {
+	if (!addWww || !host || host.startsWith("www.")) return [host];
+	return [host, `www.${host}`];
+}
+
+/** A staged change to one host in the entries table: turn on/off, or delete. */
+export type PendingChange = { kind: "enabled"; enabled: boolean } | { kind: "remove" };
+
+/** Apply staged changes (the entries table's Apply button) in one go. */
+export function applyPending(f: HostsFile, changes: ReadonlyMap<string, PendingChange>): HostsFile {
+	let out = f;
+	for (const [host, c] of changes) out = c.kind === "remove" ? removeHost(out, host) : setHostEnabled(out, host, c.enabled);
+	return out;
+}
+
+/** Drop staged changes that the file already matches (e.g. after it was changed elsewhere). */
+export function prunePending(f: HostsFile, changes: ReadonlyMap<string, PendingChange>): Map<string, PendingChange> {
+	const rows = hostRows(f).filter((r) => !r.protected);
+	const out = new Map<string, PendingChange>();
+	for (const [host, c] of changes) {
+		const mine = rows.filter((r) => r.host === host);
+		if (mine.length === 0) continue;
+		if (c.kind === "enabled" && mine.every((r) => r.enabled === c.enabled)) continue;
+		out.set(host, c);
+	}
+	return out;
+}
+
+/** Every changeable host in the file, once each, in file order (for picking group members). */
+export function fileHosts(f: HostsFile): string[] {
+	return [...new Set(hostRows(f).filter((r) => !r.protected).map((r) => r.host))];
+}
+
+/** Add or remove `host` in a one-per-line list, keeping the other lines as they are. */
+export function setLineInList(text: string, host: string, on: boolean): string {
+	const lines = text.split(/\r?\n/).filter((l) => l.trim() !== "");
+	const has = (l: string) => normalizeHostInput(l) === host;
+	const kept = on ? lines : lines.filter((l) => !has(l));
+	if (on && !kept.some(has)) kept.push(host);
+	return kept.join("\n");
+}
+
 export interface RawProblem {
 	line: number;
 	text: string;

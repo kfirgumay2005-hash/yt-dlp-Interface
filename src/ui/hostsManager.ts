@@ -5,13 +5,13 @@
  */
 
 import { App, Modal, Notice, setIcon } from "obsidian";
-import { addHost, hostRows, isHostName, isIp, normalizeHostInput, removeHost, setHostEnabled, validateRaw, wwwCounterpart, type HostRow } from "../core/hosts.ts";
+import { addHost, applyPending, fileHosts, hostRows, isHostName, isIp, normalizeHostInput, prunePending, setLineInList, validateRaw, withWww, type HostRow, type PendingChange } from "../core/hosts.ts";
 import type { HostGroup } from "../core/settings.ts";
 import { DOH_HINT, type HostsController } from "../hosts/hostsController.ts";
 import { HostsService } from "../hosts/hostsService.ts";
 import type YtDlpPlugin from "../main.ts";
 import { confirm } from "./confirmModal.ts";
-import { openPath } from "./system.ts";
+import { openPath, showItemInFolder } from "./system.ts";
 import { asyncHandler } from "../core/async.ts";
 
 export class HostsManager {
@@ -22,6 +22,8 @@ export class HostsManager {
 	private groupFilter = "";
 	private busy = false;
 	private ytListOpen = false;
+	/** Entry-table changes waiting for Apply (host -> change). */
+	private pending = new Map<string, PendingChange>();
 
 	constructor(plugin: YtDlpPlugin, el: HTMLElement) {
 		this.plugin = plugin;
@@ -65,6 +67,7 @@ export class HostsManager {
 		const el = this.el;
 		el.empty();
 		const snap = this.ctl.service.snapshot;
+		if (snap) this.pending = prunePending(snap.file, this.pending);
 
 		// Quick toggle.
 		const top = el.createDiv({ cls: "ytdlp-hosts-top" });
@@ -97,6 +100,16 @@ export class HostsManager {
 		backups.addEventListener("click", () => new BackupsModal(this.plugin.app, this.ctl).open());
 		const flush = tools.createEl("button", { text: "Flush DNS" });
 		flush.addEventListener("click", () => void this.run(() => this.ctl.flushDns()));
+		const nav = tools.createEl("button", { text: "Navigate to hosts file" });
+		nav.dataset.ytdlpHostsNavigate = "true";
+		nav.addEventListener("click", () => {
+			const p = this.ctl.service.hostsPath;
+			const ok = snap?.exists ? showItemInFolder(p) : false;
+			if (!ok) void openPath(p.replace(/[\\/][^\\/]+$/, ""));
+		});
+		const copy = tools.createEl("button", { text: "Copy hosts file", attr: { "aria-label": "Copy the hosts file's content to the clipboard" } });
+		copy.dataset.ytdlpHostsCopy = "true";
+		copy.addEventListener("click", () => void this.ctl.copyHostsText());
 		el.createDiv({ cls: "ytdlp-muted", text: `File: ${this.ctl.service.hostsPath}. Every change asks for administrator permission (a Windows prompt) and backs the file up first.` });
 		this.paintIcs(el);
 	}
@@ -130,7 +143,7 @@ export class HostsManager {
 			e.preventDefault();
 			const h = normalizeHostInput(input.value);
 			if (!isHostName(h)) return void err.setText(`“${input.value}” isn't a valid site name.`);
-			void this.run(() => this.ctl.addYouTubeHosts([h]));
+			void this.run(() => this.ctl.addYouTubeHosts(withWww(h, this.plugin.settings.hostsAddWww)));
 		});
 		reset.addEventListener("click", () => void this.run(() => this.ctl.resetYouTubeHosts()));
 	}
@@ -157,10 +170,28 @@ export class HostsManager {
 			cls: "ytdlp-muted",
 			text: !ics || !ics.exists ? "hosts.ics doesn't exist on this PC — nothing to reset." : ics.size === 0 ? "hosts.ics is empty." : `hosts.ics: ${ics.entries} active ${ics.entries === 1 ? "entry" : "entries"}.`,
 		});
-		const btn = row.createEl("button", { text: "Reset hosts.ics…", cls: ics?.youtubeBlocked.length ? "mod-warning" : "" });
+		const buttons = row.createDiv({ cls: "ytdlp-hosts-ics-buttons" });
+		const btn = buttons.createEl("button", { text: "Reset hosts.ics…", cls: ics?.youtubeBlocked.length ? "mod-warning" : "" });
 		btn.dataset.ytdlpHostsIcsReset = "true";
 		btn.disabled = !ics?.exists || ics.size === 0;
 		btn.addEventListener("click", () => void this.run(() => this.ctl.resetIcs()));
+		const view = buttons.createEl("button", { text: "View hosts.ics" });
+		view.dataset.ytdlpHostsIcsView = "true";
+		view.disabled = !ics?.exists;
+		view.addEventListener("click", asyncHandler(async () => {
+			const text = await this.ctl.service.readIcsText();
+			new TextViewModal(this.plugin.app, "hosts.ics", this.ctl.service.icsPath, text).open();
+		}));
+		const auto = box.createEl("label", { cls: "ytdlp-check ytdlp-hosts-ics-auto" });
+		auto.dataset.ytdlpHostsIcsAuto = "true";
+		const autoCb = auto.createEl("input", { type: "checkbox" });
+		autoCb.checked = this.plugin.settings.hostsAutoClearIcs;
+		auto.appendText("Keep hosts.ics empty — check it when Obsidian starts and after every block or unblock, and erase it when it has content");
+		autoCb.addEventListener("change", () => void this.run(async () => {
+			this.plugin.settings.hostsAutoClearIcs = autoCb.checked;
+			await this.plugin.saveSettings();
+			if (autoCb.checked) await this.ctl.autoClearIcs("now");
+		}));
 	}
 
 	private paintAdd(el: HTMLElement): void {
@@ -172,10 +203,15 @@ export class HostsManager {
 		const group = form.createEl("input", { type: "text", cls: "ytdlp-hosts-group", attr: { placeholder: "Group (optional)", list: "ytdlp-host-groups", "aria-label": "Group" } });
 		const dl = form.createEl("datalist", { attr: { id: "ytdlp-host-groups" } });
 		for (const g of this.ctl.groups) dl.createEl("option", { value: g.name });
-		const both = form.createEl("label", { cls: "ytdlp-check" });
-		const bothCb = both.createEl("input", { type: "checkbox" });
-		bothCb.checked = true;
-		both.appendText("Also with/without www.");
+		const www = form.createEl("label", { cls: "ytdlp-check", attr: { "aria-label": "Adding example.com also adds www.example.com" } });
+		www.dataset.ytdlpHostsWww = "true";
+		const wwwCb = www.createEl("input", { type: "checkbox" });
+		wwwCb.checked = this.plugin.settings.hostsAddWww;
+		www.appendText("Add www. automatically");
+		wwwCb.addEventListener("change", () => {
+			this.plugin.settings.hostsAddWww = wwwCb.checked;
+			void this.plugin.saveSettings();
+		});
 		const add = form.createEl("button", { text: "Add", cls: "mod-cta", attr: { type: "submit" } });
 		const err = form.createDiv({ cls: "ytdlp-setting-error" });
 		form.addEventListener("submit", (e) => {
@@ -185,11 +221,11 @@ export class HostsManager {
 			if (!isHostName(h)) return void err.setText(`“${host.value}” isn't a valid site name.`);
 			if (!isIp(addr)) return void err.setText(`“${addr}” isn't an IP address.`);
 			err.setText("");
-			const hosts = [h, ...(bothCb.checked && wwwCounterpart(h) ? [wwwCounterpart(h)!] : [])];
+			const hosts = withWww(h, wwwCb.checked);
 			const snap = this.ctl.service.snapshot;
 			const existing = snap ? hostRows(snap.file).filter((r) => hosts.includes(r.host)) : [];
 			void this.run(async () => {
-				if (existing.length && existing.every((r) => r.enabled)) {
+				if (hosts.every((x) => existing.some((r) => r.host === x && r.enabled))) {
 					new Notice(`${h} is already in the hosts file and active.`);
 					return;
 				}
@@ -240,7 +276,45 @@ export class HostsManager {
 		const hr = table.createDiv({ cls: "ytdlp-hosts-row is-head", attr: { role: "row" } });
 		for (const t of ["On", "IP", "Site", "Group", ""]) hr.createDiv({ text: t, attr: { role: "columnheader" } });
 		const body = table.createDiv();
+		const bar = el.createDiv({ cls: "ytdlp-hosts-apply" });
+		bar.dataset.ytdlpHostsApply = "true";
+		this.applyBar = () => this.paintApplyBar(bar);
 		this.paintRows(body, rows);
+		this.applyBar();
+	}
+
+	private applyBar: () => void = () => {};
+
+	/** "N changes not applied" with Discard and Apply: entry changes are written in one go. */
+	private paintApplyBar(bar: HTMLElement): void {
+		bar.empty();
+		const n = this.pending.size;
+		bar.toggleClass("has-changes", n > 0);
+		bar.createDiv({ cls: "ytdlp-muted ytdlp-hosts-apply-text", text: n ? `${n} change${n === 1 ? "" : "s"} not applied yet.` : "Tick or untick entries, then press Apply to write them all at once." });
+		const discard = bar.createEl("button", { text: "Discard" });
+		discard.disabled = n === 0 || this.busy;
+		discard.addEventListener("click", () => {
+			this.pending.clear();
+			this.paint();
+		});
+		const apply = bar.createEl("button", { text: "Apply", cls: "mod-cta" });
+		apply.disabled = n === 0 || this.busy;
+		apply.addEventListener("click", () => {
+			const changes = new Map(this.pending);
+			const parts = [...changes].map(([h, c]) => `${h} ${c.kind === "remove" ? "removed" : c.enabled ? "on" : "off"}`);
+			const label = parts.length <= 3 ? parts.join(", ") : `${parts.length} entries changed`;
+			void this.run(async () => {
+				if (await this.ctl.change((f) => applyPending(f, changes), label)) this.pending.clear();
+			});
+		});
+	}
+
+	/** Stage a change for `host`; staging what the file already has clears it. */
+	private stage(host: string, change: PendingChange | null, rows: HostRow[]): void {
+		const mine = rows.filter((r) => r.host === host && !r.protected);
+		if (!change || (change.kind === "enabled" && mine.every((r) => r.enabled === change.enabled))) this.pending.delete(host);
+		else this.pending.set(host, change);
+		this.applyBar();
 	}
 
 	private paintRows(body: HTMLElement, rows: HostRow[]): void {
@@ -249,26 +323,35 @@ export class HostsManager {
 		const shown = rows.filter((r) => (!q || r.host.includes(q) || r.ip.includes(q)) && (!this.groupFilter || this.ctl.groupOf(r.host) === this.groupFilter));
 		if (shown.length === 0) body.createDiv({ cls: "ytdlp-empty", text: rows.length ? "No entries match." : "No entries yet." });
 		for (const r of shown) {
-			const row = body.createDiv({ cls: `ytdlp-hosts-row${r.enabled ? "" : " is-off"}${r.protected ? " is-protected" : ""}`, attr: { role: "row" } });
+			const p = this.pending.get(r.host);
+			const removing = p?.kind === "remove";
+			const enabled = p?.kind === "enabled" ? p.enabled : r.enabled;
+			const row = body.createDiv({ cls: `ytdlp-hosts-row${enabled ? "" : " is-off"}${r.protected ? " is-protected" : ""}${p ? " is-pending" : ""}${removing ? " is-removing" : ""}`, attr: { role: "row" } });
 			const c1 = row.createDiv();
 			if (r.protected) {
 				const lock = c1.createSpan({ cls: "ytdlp-btn-icon", attr: { "aria-label": "System entry — not changed by the plugin" } });
 				setIcon(lock, "lock");
 			} else {
-				const cb = c1.createEl("input", { type: "checkbox", attr: { "aria-label": r.enabled ? `Turn off ${r.host}` : `Turn on ${r.host}` } });
-				cb.checked = r.enabled;
-				cb.disabled = this.busy;
-				cb.addEventListener("change", () => void this.run(() => this.ctl.change((f) => setHostEnabled(f, r.host, cb.checked), `${r.host} ${cb.checked ? "on" : "off"}`)));
+				const cb = c1.createEl("input", { type: "checkbox", attr: { "aria-label": enabled ? `Turn off ${r.host}` : `Turn on ${r.host}` } });
+				cb.checked = enabled;
+				cb.disabled = this.busy || removing;
+				cb.addEventListener("change", () => {
+					this.stage(r.host, { kind: "enabled", enabled: cb.checked }, rows);
+					this.paintRows(body, rows);
+				});
 			}
 			row.createDiv({ cls: "ytdlp-mono", text: r.ip });
 			row.createDiv({ cls: "ytdlp-hosts-host", text: r.host });
 			row.createDiv({ cls: "ytdlp-muted", text: this.ctl.groupOf(r.host) });
 			const c5 = row.createDiv();
 			if (!r.protected) {
-				const del = c5.createEl("button", { cls: "clickable-icon", attr: { "aria-label": `Delete ${r.host}` } });
-				setIcon(del, "trash-2");
+				const del = c5.createEl("button", { cls: "clickable-icon", attr: { "aria-label": removing ? `Keep ${r.host}` : `Delete ${r.host} (on Apply)` } });
+				setIcon(del, removing ? "undo-2" : "trash-2");
 				del.disabled = this.busy;
-				del.addEventListener("click", () => void this.run(() => this.ctl.change((f) => removeHost(f, r.host), `${r.host} removed`)));
+				del.addEventListener("click", () => {
+					this.stage(r.host, removing ? null : { kind: "remove" }, rows);
+					this.paintRows(body, rows);
+				});
 			}
 		}
 	}
@@ -337,6 +420,7 @@ class GroupModal extends Modal {
 		c.createEl("label", { text: "Sites (one per line; links are fine)" });
 		const sites = c.createEl("textarea", { cls: "ytdlp-full-width ytdlp-mono", attr: { rows: "8" } });
 		sites.value = (this.group?.hosts ?? []).join("\n");
+		this.paintPicker(c, sites);
 		const err = c.createDiv({ cls: "ytdlp-setting-error" });
 		const footer = c.createDiv({ cls: "ytdlp-modal-footer" });
 		footer.createDiv({ cls: "ytdlp-spacer" });
@@ -359,6 +443,91 @@ class GroupModal extends Modal {
 			this.close();
 			this.onDone();
 		}));
+	}
+
+	/** Tick sites that are already in the hosts file; ticking adds them to the list above, unticking removes them. */
+	private paintPicker(c: HTMLElement, sites: HTMLTextAreaElement): void {
+		const snap = this.plugin.hosts?.service.snapshot;
+		const all = snap ? fileHosts(snap.file) : [];
+		const box = c.createDiv({ cls: "ytdlp-hosts-pick" });
+		box.dataset.ytdlpHostsPick = "true";
+		const head = box.createDiv({ cls: "ytdlp-checklist-head" });
+		head.createEl("label", { text: `Or pick from the hosts file (${all.length})` });
+		head.createDiv({ cls: "ytdlp-spacer" });
+		if (all.length === 0) {
+			box.createDiv({ cls: "ytdlp-empty", text: "The hosts file has no entries to pick from." });
+			return;
+		}
+		const toggleAll = head.createEl("button", { text: "Select all" });
+		const list = box.createDiv({ cls: "ytdlp-checklist ytdlp-hosts-pick-list" });
+		const boxes = new Map<string, HTMLInputElement>();
+		const inList = () => new Set(sites.value.split(/\r?\n/).map(normalizeHostInput).filter(Boolean));
+		const sync = () => {
+			const s = inList();
+			for (const [h, cb] of boxes) cb.checked = s.has(h);
+			toggleAll.setText(all.every((h) => s.has(h)) ? "Deselect all" : "Select all");
+		};
+		for (const h of all) {
+			const item = list.createEl("label", { cls: "ytdlp-checklist-item" });
+			const cb = item.createEl("input", { type: "checkbox" });
+			item.createSpan({ cls: "ytdlp-mono", text: h });
+			const grp = this.plugin.hosts?.groupOf(h);
+			if (grp && grp !== this.group?.name) item.createSpan({ cls: "ytdlp-muted", text: ` · ${grp}` });
+			boxes.set(h, cb);
+			cb.addEventListener("change", () => {
+				sites.value = setLineInList(sites.value, h, cb.checked);
+				sync();
+			});
+		}
+		toggleAll.addEventListener("click", () => {
+			const on = !all.every((h) => inList().has(h));
+			let v = sites.value;
+			for (const h of all) v = setLineInList(v, h, on);
+			sites.value = v;
+			sync();
+		});
+		sites.addEventListener("input", sync);
+		sync();
+	}
+
+	override onClose(): void {
+		this.contentEl.empty();
+	}
+}
+
+/** Read-only view of a text file (hosts.ics) with a copy button. */
+class TextViewModal extends Modal {
+	private readonly name: string;
+	private readonly path: string;
+	private readonly text: string;
+
+	constructor(app: App, name: string, path: string, text: string) {
+		super(app);
+		this.name = name;
+		this.path = path;
+		this.text = text;
+	}
+
+	override onOpen(): void {
+		this.modalEl.addClass("ytdlp-raw-hosts-modal");
+		this.titleEl.setText(this.name);
+		const c = this.contentEl;
+		c.createDiv({ cls: "ytdlp-muted ytdlp-mono", text: this.path });
+		if (!this.text) c.createDiv({ cls: "ytdlp-empty", text: "The file is empty." });
+		else {
+			const ta = c.createEl("textarea", { cls: "ytdlp-raw-hosts ytdlp-mono", attr: { spellcheck: "false", readonly: "true" } });
+			ta.value = this.text;
+		}
+		const footer = c.createDiv({ cls: "ytdlp-modal-footer" });
+		footer.createDiv({ cls: "ytdlp-spacer" });
+		const copy = footer.createEl("button", { text: "Copy" });
+		copy.disabled = !this.text;
+		copy.addEventListener("click", asyncHandler(async () => {
+			await navigator.clipboard.writeText(this.text);
+			new Notice(`${this.name} copied to the clipboard.`);
+		}));
+		const close = footer.createEl("button", { text: "Close", cls: "mod-cta" });
+		close.addEventListener("click", () => this.close());
 	}
 
 	override onClose(): void {
@@ -392,6 +561,9 @@ class RawEditorModal extends Modal {
 		};
 		ta.addEventListener("input", () => check());
 		const footer = c.createDiv({ cls: "ytdlp-modal-footer" });
+		const copy = footer.createEl("button", { text: "Copy" });
+		copy.dataset.ytdlpHostsRawCopy = "true";
+		copy.addEventListener("click", () => void this.ctl.copyHostsText(ta.value));
 		footer.createDiv({ cls: "ytdlp-spacer" });
 		const cancel = footer.createEl("button", { text: "Cancel" });
 		cancel.addEventListener("click", () => this.close());

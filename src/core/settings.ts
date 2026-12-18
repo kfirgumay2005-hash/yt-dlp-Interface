@@ -115,6 +115,10 @@ export interface YtDlpSettings {
 	hostsDefaultIp: string;
 	hostsBackupsKeep: number;
 	hostsTempUnblock: "ask" | "temporary" | "never";
+	/** Adding "example.com" also adds "www.example.com". */
+	hostsAddWww: boolean;
+	/** Erase hosts.ics at startup and after every block/unblock when it has content. */
+	hostsAutoClearIcs: boolean;
 
 	// Tutorials
 	showNewFeatureTutorials: boolean;
@@ -202,6 +206,8 @@ export const DEFAULT_SETTINGS: YtDlpSettings = {
 	hostsDefaultIp: "127.0.0.1",
 	hostsBackupsKeep: 20,
 	hostsTempUnblock: "ask",
+	hostsAddWww: true,
+	hostsAutoClearIcs: false,
 
 	showNewFeatureTutorials: true,
 

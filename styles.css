@@ -2168,3 +2168,42 @@ input.ytdlp-player-volume {
 	flex: 1 1 160px;
 	min-width: 0;
 }
+
+/* hosts: staged entry changes, hosts.ics buttons, pick from the file */
+.ytdlp-hosts-apply {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin: 6px 0 10px;
+}
+.ytdlp-hosts-apply-text {
+	flex: 1;
+	min-width: 0;
+}
+.ytdlp-hosts-apply.has-changes .ytdlp-hosts-apply-text {
+	color: var(--text-accent);
+}
+.ytdlp-hosts-row.is-pending {
+	background: var(--background-modifier-hover);
+}
+.ytdlp-hosts-row.is-removing .ytdlp-hosts-host {
+	text-decoration: line-through;
+}
+.ytdlp-hosts-ics-buttons {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+.ytdlp-hosts-ics-auto {
+	margin-top: var(--size-4-2);
+}
+.ytdlp-hosts-pick {
+	margin: 8px 0;
+}
+.ytdlp-hosts-pick-list {
+	max-height: 30vh;
+}
+.ytdlp-hosts-pick .ytdlp-checklist-item {
+	align-items: center;
+	padding: 2px 8px;
+}

@@ -163,12 +163,23 @@ export class HostsService {
 		}
 	}
 
+	/** The text of hosts.ics ("" when it doesn't exist). */
+	async readIcsText(): Promise<string> {
+		try {
+			const buf = await fs.promises.readFile(this.icsPath);
+			const utf8 = buf.toString("utf8");
+			return utf8.includes("\uFFFD") ? buf.toString("latin1") : utf8;
+		} catch {
+			return "";
+		}
+	}
+
 	/** Read hosts.ics (no admin rights needed). Doesn't throw. */
 	private async readIcs(): Promise<IcsSnapshot> {
 		try {
 			const buf = await fs.promises.readFile(this.icsPath);
 			const utf8 = buf.toString("utf8");
-			const text = utf8.includes("�") ? buf.toString("latin1") : utf8;
+			const text = utf8.includes("\uFFFD") ? buf.toString("latin1") : utf8;
 			const s = icsSummary(text, YOUTUBE_KNOWN_HOSTS);
 			this.ics = { exists: true, size: buf.length, entries: s.entries, youtubeBlocked: s.blocked };
 		} catch {

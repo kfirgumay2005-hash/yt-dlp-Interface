@@ -107,6 +107,7 @@ export class HostsController {
 		} catch (e) {
 			log.warn("Couldn't read the hosts file", e);
 		}
+		await this.autoClearIcs("at startup");
 		MENU_EXTENSIONS.push((menu, ctx) => this.menuItems(menu, ctx.url));
 		this.plugin.downloads.preflights.push((jobs) => this.preflight(jobs));
 		this.plugin.downloads.onFinishedAny.push((job) => void this.maybeReblock(job));
@@ -124,9 +125,8 @@ export class HostsController {
 			const changed = await this.service.apply(mutate, label);
 			if (!changed) {
 				if (!opts.quiet) new Notice("The hosts file already had that.");
-				return true;
-			}
-			if (!opts.quiet) this.doneNotice(label);
+			} else if (!opts.quiet) this.doneNotice(label);
+			await this.autoClearIcs("after a block or unblock");
 			return true;
 		} catch (e) {
 			this.errorNotice(e);
@@ -166,6 +166,36 @@ export class HostsController {
 			new Notice(changed ? "hosts.ics was erased and the DNS cache flushed. Restart your browser if a site still looks blocked." : "hosts.ics is already empty.", 8000);
 		} catch (e) {
 			this.errorNotice(e);
+		}
+	}
+
+	/**
+	 * "Keep hosts.ics empty": when it's on and hosts.ics has content, erase it without asking
+	 * (a copy goes to the backups folder; Windows asks for administrator permission).
+	 */
+	async autoClearIcs(why: string): Promise<void> {
+		if (!this.plugin.settings.hostsAutoClearIcs || !HostsService.supported()) return;
+		try {
+			await this.service.read().catch(() => {});
+			const ics = this.service.ics;
+			if (!ics?.exists || ics.size === 0) return;
+			log.info(`Keep hosts.ics empty: erasing it (${why})`);
+			if (await this.service.resetIcs()) new Notice(`hosts.ics had content and was erased (${why}). A copy is in the backups folder.`, 6000);
+		} catch (e) {
+			if (e instanceof UacDeclinedError) new Notice("The administrator prompt was declined, so hosts.ics was not erased.", 6000);
+			else new Notice(`Couldn't erase hosts.ics: ${(e as Error)?.message ?? e}`, 10_000);
+			log.warn("Auto-clearing hosts.ics failed", e);
+		}
+	}
+
+	/** Copy the hosts file's text to the clipboard. */
+	async copyHostsText(text?: string): Promise<void> {
+		try {
+			const t = text ?? (await this.service.read()).text;
+			await navigator.clipboard.writeText(t);
+			new Notice("Hosts file copied to the clipboard.");
+		} catch (e) {
+			new Notice(`Couldn't copy the hosts file: ${(e as Error)?.message ?? e}`);
 		}
 	}
 

@@ -3,7 +3,7 @@ import type { TutorialDef } from "../types.ts";
 export const hostsTutorial: TutorialDef = {
 	id: "hosts",
 	title: "Hosts file: block / unblock YouTube",
-	version: 3,
+	version: 4,
 	description: "Block YouTube (or any site) on this computer with one click, and unblock it again — safely, with backups.",
 	isAvailable: () => process.platform === "win32",
 	steps: [
@@ -40,23 +40,39 @@ export const hostsTutorial: TutorialDef = {
 			target: '.ytdlp-view [data-ytdlp-hosts-add="true"]',
 		},
 		{
+			title: "Add www. automatically",
+			body: "With this ticked (the default), adding example.com also adds www.example.com, so both forms are blocked. The choice is remembered.",
+			target: '.ytdlp-view [data-ytdlp-hosts-www="true"]',
+		},
+		{
 			title: "Every entry",
-			body: "Each entry can be turned off (it stays in the file as a # comment) or deleted. Windows' own lines show a lock and are never changed.",
+			body: "Tick or untick entries, or mark them for deletion with the bin — nothing is written yet. Windows' own lines show a lock and are never changed.",
 			target: '.ytdlp-view [data-ytdlp-hosts-table="true"]',
 		},
 		{
+			title: "Apply once",
+			body: "When you're done, press Apply: all marked changes are written together, with one administrator prompt. Discard forgets them.",
+			target: '.ytdlp-view [data-ytdlp-hosts-apply="true"]',
+		},
+		{
 			title: "Preset groups",
-			body: "Groups block or unblock several sites at once. YouTube is built in; add your own (for example news or games).",
+			body: "Groups block or unblock several sites at once. YouTube is built in. In New group, tick sites that are already in the hosts file, or use Select all (press again to deselect all).",
 			target: '.ytdlp-view [data-ytdlp-hosts-groups="true"]',
 		},
 		{
+			title: "Flush, find and copy",
+			body: "Flush DNS makes Windows forget old addresses right away. Navigate to hosts file shows it in File Explorer, and Copy hosts file puts its text on the clipboard (the raw editor has a Copy button too).",
+			target: '.ytdlp-view [data-ytdlp-hosts-navigate="true"]',
+		},
+		{
 			title: "Still blocked after unblocking?",
-			body: "Windows also reads hosts.ics, next to the hosts file. Blocks written there stay after you unblock here, and a warning appears when it blocks YouTube. Reset hosts.ics… erases all of its content, after saving a copy to the backups folder.",
+			body: "Windows also reads hosts.ics, next to the hosts file; blocks written there stay after you unblock here. View hosts.ics shows its content, and Reset hosts.ics… erases it after saving a copy to the backups folder.",
 			target: '.ytdlp-view [data-ytdlp-hosts-ics="true"]',
 		},
 		{
-			title: "Flush DNS",
-			body: "Flush DNS makes Windows forget old addresses right away. On some PCs Windows only allows it as administrator; then the plugin asks for permission.",
+			title: "Keep hosts.ics empty",
+			body: "Tick this and the plugin checks hosts.ics whenever Obsidian starts and after every block or unblock, and erases it when it has content. Windows asks for administrator permission each time it does.",
+			target: '.ytdlp-view [data-ytdlp-hosts-ics-auto="true"]',
 		},
 		{
 			title: "Downloads still work",

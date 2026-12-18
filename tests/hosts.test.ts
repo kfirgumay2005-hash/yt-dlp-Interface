@@ -137,3 +137,33 @@ test("youtubeBlockState follows the button's address list", async () => {
 	assert.equal(youtubeBlockState(parseHosts("127.0.0.1 m.youtube.com\r\n"), ["m.youtube.com", "youtu.be"]), "blocked");
 	assert.equal(youtubeBlockState(parseHosts("127.0.0.1 youtube.com\r\n"), []), "open");
 });
+
+test("withWww adds the www. twin only when missing and turned on", async () => {
+	const { withWww } = await import("../src/core/hosts.ts");
+	assert.deepEqual(withWww("example.com", true), ["example.com", "www.example.com"]);
+	assert.deepEqual(withWww("music.youtube.com", true), ["music.youtube.com", "www.music.youtube.com"]);
+	assert.deepEqual(withWww("www.example.com", true), ["www.example.com"]);
+	assert.deepEqual(withWww("example.com", false), ["example.com"]);
+});
+
+test("staged entry changes apply together and drop when already true", async () => {
+	const { applyPending, prunePending } = await import("../src/core/hosts.ts");
+	const f = parseHosts("127.0.0.1 a.com\r\n#127.0.0.1 b.com\r\n127.0.0.1 c.com\r\n");
+	const changes = new Map([
+		["a.com", { kind: "enabled", enabled: false }],
+		["b.com", { kind: "enabled", enabled: true }],
+		["c.com", { kind: "remove" }],
+	] as const);
+	assert.equal(serializeHosts(applyPending(f, changes)), "#127.0.0.1 a.com\r\n127.0.0.1 b.com\r\n");
+	const pruned = prunePending(f, new Map([["a.com", { kind: "enabled", enabled: true }], ["b.com", { kind: "enabled", enabled: true }], ["gone.com", { kind: "remove" }]] as const));
+	assert.deepEqual([...pruned.keys()], ["b.com"]);
+});
+
+test("fileHosts and setLineInList for picking group members", async () => {
+	const { fileHosts, setLineInList } = await import("../src/core/hosts.ts");
+	const f = parseHosts(DEFAULT_WINDOWS_HOSTS + "127.0.0.1 a.com b.com\r\n#127.0.0.1 a.com\r\n");
+	assert.deepEqual(fileHosts(f), ["a.com", "b.com"]);
+	assert.equal(setLineInList("x.com\nhttps://a.com/watch", "a.com", false), "x.com");
+	assert.equal(setLineInList("x.com\n", "a.com", true), "x.com\na.com");
+	assert.equal(setLineInList("a.com", "a.com", true), "a.com");
+});

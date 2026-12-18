@@ -1,7 +1,7 @@
 import { isIp } from "../../core/hosts.ts";
 import { DOH_HINT } from "../../hosts/hostsController.ts";
 import { HostsManager } from "../../ui/hostsManager.ts";
-import { dropdown, number, text } from "../controls.ts";
+import { dropdown, number, text, toggle } from "../controls.ts";
 import { defineSettings, type SettingDef } from "../registry.ts";
 
 const WIN = ["win32"];
@@ -31,6 +31,25 @@ export const hostsSettings: SettingDef[] = [
 		keywords: ["ip", "address", "127.0.0.1", "0.0.0.0", "loopback"],
 		platforms: WIN,
 		validate: (v) => (isIp(v.trim()) ? null : "Enter an IP address, e.g. 127.0.0.1"),
+	}),
+	toggle("hostsAddWww", {
+		category: "hosts",
+		name: "Add www. automatically",
+		desc: "When you add a site without “www.” (for example example.com), www.example.com is added too, so both forms are blocked.",
+		keywords: ["www", "add", "automatic", "subdomain", "both"],
+		platforms: WIN,
+		onChange: (plugin) => plugin.hosts?.service.notify(),
+	}),
+	toggle("hostsAutoClearIcs", {
+		category: "hosts",
+		name: "Keep hosts.ics empty",
+		desc: "Check hosts.ics when Obsidian starts and after every block or unblock, and erase it when it has content (a copy goes to the backups folder first; Windows asks for administrator permission).",
+		keywords: ["hosts.ics", "ics", "erase", "clear", "empty", "automatic", "reset", "startup"],
+		platforms: WIN,
+		onChange: async (plugin) => {
+			plugin.hosts?.service.notify();
+			if (plugin.settings.hostsAutoClearIcs) await plugin.hosts?.autoClearIcs("now");
+		},
 	}),
 	dropdown("hostsTempUnblock", {
 		category: "hosts",
