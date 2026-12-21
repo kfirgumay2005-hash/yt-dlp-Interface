@@ -239,6 +239,47 @@ export function prunePending(f: HostsFile, changes: ReadonlyMap<string, PendingC
 	return out;
 }
 
+/** What `host` would be after its staged change (or as the file has it). Several rows: on only if all are. */
+function effectiveEnabled(rows: readonly HostRow[], host: string, pending: ReadonlyMap<string, PendingChange>): boolean {
+	const p = pending.get(host);
+	if (p?.kind === "enabled") return p.enabled;
+	return rows.filter((r) => r.host === host && !r.protected).every((r) => r.enabled);
+}
+
+/** The hosts the entries table's Select all acts on: changeable, not marked for deletion, once each. */
+function selectableHosts(rows: readonly HostRow[], pending: ReadonlyMap<string, PendingChange>): string[] {
+	return [...new Set(rows.filter((r) => !r.protected && pending.get(r.host)?.kind !== "remove").map((r) => r.host))];
+}
+
+/** True when every selectable host in `rows` is (or will be, once applied) turned on. */
+export function allSelected(rows: readonly HostRow[], pending: ReadonlyMap<string, PendingChange>): boolean {
+	const hosts = selectableHosts(rows, pending);
+	return hosts.length > 0 && hosts.every((h) => effectiveEnabled(rows, h, pending));
+}
+
+/**
+ * Select all / deselect all in the entries table: stage every selectable host in `rows` as on (or
+ * off). Hosts the file already matches lose their staged change; deletions and other hosts are kept.
+ */
+export function stageAll(rows: readonly HostRow[], pending: ReadonlyMap<string, PendingChange>, enabled: boolean): Map<string, PendingChange> {
+	const out = new Map(pending);
+	for (const h of selectableHosts(rows, pending)) {
+		if (rows.filter((r) => r.host === h && !r.protected).every((r) => r.enabled === enabled)) out.delete(h);
+		else out.set(h, { kind: "enabled", enabled });
+	}
+	return out;
+}
+
+/** `list` with the item at `index` moved by `delta` places (clamped to the ends). A new array. */
+export function moveItem<T>(list: readonly T[], index: number, delta: number): T[] {
+	const out = [...list];
+	if (index < 0 || index >= out.length) return out;
+	const to = Math.max(0, Math.min(out.length - 1, index + delta));
+	const [item] = out.splice(index, 1);
+	out.splice(to, 0, item);
+	return out;
+}
+
 /** Every changeable host in the file, once each, in file order (for picking group members). */
 export function fileHosts(f: HostsFile): string[] {
 	return [...new Set(hostRows(f).filter((r) => !r.protected).map((r) => r.host))];

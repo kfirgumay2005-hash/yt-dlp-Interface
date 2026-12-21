@@ -1786,6 +1786,11 @@ input.ytdlp-time-input {
 	min-width: 0;
 }
 
+.ytdlp-hosts-group-row .clickable-icon:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+
 .ytdlp-hosts-tools {
 	display: flex;
 	gap: 6px;

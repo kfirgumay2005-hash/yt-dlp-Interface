@@ -5,7 +5,7 @@
  */
 
 import { App, Modal, Notice, setIcon } from "obsidian";
-import { addHost, applyPending, fileHosts, hostRows, isHostName, isIp, normalizeHostInput, prunePending, setLineInList, validateRaw, withWww, type HostRow, type PendingChange } from "../core/hosts.ts";
+import { addHost, allSelected, applyPending, fileHosts, hostRows, isHostName, isIp, moveItem, normalizeHostInput, prunePending, setLineInList, stageAll, validateRaw, withWww, type HostRow, type PendingChange } from "../core/hosts.ts";
 import type { HostGroup } from "../core/settings.ts";
 import { DOH_HINT, type HostsController } from "../hosts/hostsController.ts";
 import { HostsService } from "../hosts/hostsService.ts";
@@ -271,6 +271,21 @@ export class HostsManager {
 			this.groupFilter = g.value;
 			this.paintRows(body, rows);
 		});
+		const selectAll = head.createEl("button", { text: "Select all" });
+		selectAll.dataset.ytdlpHostsSelectAll = "true";
+		selectAll.addEventListener("click", () => {
+			const target = this.shownHostRows(rows);
+			this.pending = stageAll(target, this.pending, !allSelected(target, this.pending));
+			this.applyBar();
+			this.paintRows(body, rows);
+		});
+		this.syncSelectAll = () => {
+			const target = this.shownHostRows(rows);
+			const all = allSelected(target, this.pending);
+			selectAll.setText(all ? "Deselect all" : "Select all");
+			selectAll.setAttribute("aria-label", all ? "Untick every entry shown below" : "Tick every entry shown below");
+			selectAll.disabled = this.busy || !target.some((r) => !r.protected && this.pending.get(r.host)?.kind !== "remove");
+		};
 		const table = el.createDiv({ cls: "ytdlp-hosts-table", attr: { role: "table" } });
 		table.dataset.ytdlpHostsTable = "true";
 		const hr = table.createDiv({ cls: "ytdlp-hosts-row is-head", attr: { role: "row" } });
@@ -284,6 +299,19 @@ export class HostsManager {
 	}
 
 	private applyBar: () => void = () => {};
+	private syncSelectAll: () => void = () => {};
+
+	/** The rows that match the text and group filters. */
+	private shownRows(rows: HostRow[]): HostRow[] {
+		const q = this.filter.trim().toLowerCase();
+		return rows.filter((r) => (!q || r.host.includes(q) || r.ip.includes(q)) && (!this.groupFilter || this.ctl.groupOf(r.host) === this.groupFilter));
+	}
+
+	/** Every row of the hosts that are shown: a change applies to a host, also to its rows on other IPs. */
+	private shownHostRows(rows: HostRow[]): HostRow[] {
+		const hosts = new Set(this.shownRows(rows).map((r) => r.host));
+		return rows.filter((r) => hosts.has(r.host));
+	}
 
 	/** "N changes not applied" with Discard and Apply: entry changes are written in one go. */
 	private paintApplyBar(bar: HTMLElement): void {
@@ -319,8 +347,8 @@ export class HostsManager {
 
 	private paintRows(body: HTMLElement, rows: HostRow[]): void {
 		body.empty();
-		const q = this.filter.trim().toLowerCase();
-		const shown = rows.filter((r) => (!q || r.host.includes(q) || r.ip.includes(q)) && (!this.groupFilter || this.ctl.groupOf(r.host) === this.groupFilter));
+		this.syncSelectAll();
+		const shown = this.shownRows(rows);
 		if (shown.length === 0) body.createDiv({ cls: "ytdlp-empty", text: rows.length ? "No entries match." : "No entries yet." });
 		for (const r of shown) {
 			const p = this.pending.get(r.host);
@@ -364,7 +392,8 @@ export class HostsManager {
 		const add = head.createEl("button", { text: "New group" });
 		add.addEventListener("click", () => new GroupModal(this.plugin, null, () => this.paint()).open());
 		const snap = this.ctl.service.snapshot;
-		for (const g of this.ctl.groups) {
+		const count = this.ctl.groups.length;
+		for (const [i, g] of this.ctl.groups.entries()) {
 			const row = box.createDiv({ cls: "ytdlp-hosts-group-row" });
 			const t = row.createDiv({ cls: "ytdlp-hosts-group-text" });
 			t.createDiv({ cls: "ytdlp-preset-name", text: g.name });
@@ -378,6 +407,18 @@ export class HostsManager {
 			};
 			btn("Block all", () => this.ctl.setGroupEnabled(g, true), blocked < g.hosts.length);
 			btn("Unblock all", () => this.ctl.setGroupEnabled(g, false));
+			const move = (icon: string, label: string, delta: number, atEnd: boolean) => {
+				const b = actions.createEl("button", { cls: "clickable-icon", attr: { "aria-label": label } });
+				setIcon(b, icon);
+				b.disabled = this.busy || atEnd;
+				b.addEventListener("click", () => void this.run(async () => {
+					const groups = this.ctl.groups;
+					this.plugin.settings.hostGroups = moveItem(groups, groups.indexOf(g), delta);
+					await this.plugin.saveSettings();
+				}));
+			};
+			move("arrow-up", `Move ${g.name} up`, -1, i === 0);
+			move("arrow-down", `Move ${g.name} down`, 1, i === count - 1);
 			const edit = actions.createEl("button", { cls: "clickable-icon", attr: { "aria-label": `Edit ${g.name}` } });
 			setIcon(edit, "pencil");
 			edit.addEventListener("click", () => new GroupModal(this.plugin, g, () => this.paint()).open());

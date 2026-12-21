@@ -3,7 +3,7 @@ import type { TutorialDef } from "../types.ts";
 export const hostsTutorial: TutorialDef = {
 	id: "hosts",
 	title: "Hosts file: block / unblock YouTube",
-	version: 4,
+	version: 5,
 	description: "Block YouTube (or any site) on this computer with one click, and unblock it again — safely, with backups.",
 	isAvailable: () => process.platform === "win32",
 	steps: [
@@ -50,13 +50,18 @@ export const hostsTutorial: TutorialDef = {
 			target: '.ytdlp-view [data-ytdlp-hosts-table="true"]',
 		},
 		{
+			title: "Select all",
+			body: "Ticks every entry in the table; press it again to untick them all. With a filter or a group chosen, only the entries shown change. As with single ticks, nothing is written until you press Apply.",
+			target: '.ytdlp-view [data-ytdlp-hosts-select-all="true"]',
+		},
+		{
 			title: "Apply once",
 			body: "When you're done, press Apply: all marked changes are written together, with one administrator prompt. Discard forgets them.",
 			target: '.ytdlp-view [data-ytdlp-hosts-apply="true"]',
 		},
 		{
 			title: "Preset groups",
-			body: "Groups block or unblock several sites at once. YouTube is built in. In New group, tick sites that are already in the hosts file, or use Select all (press again to deselect all).",
+			body: "Groups block or unblock several sites at once. YouTube is built in. In New group, tick sites that are already in the hosts file, or use Select all (press again to deselect all). The arrows move a group up or down in the list.",
 			target: '.ytdlp-view [data-ytdlp-hosts-groups="true"]',
 		},
 		{

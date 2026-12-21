@@ -159,6 +159,31 @@ test("staged entry changes apply together and drop when already true", async () 
 	assert.deepEqual([...pruned.keys()], ["b.com"]);
 });
 
+test("select all / deselect all stages every changeable entry", async () => {
+	const { allSelected, stageAll } = await import("../src/core/hosts.ts");
+	const f = parseHosts(DEFAULT_WINDOWS_HOSTS + "127.0.0.1 a.com\r\n#127.0.0.1 b.com\r\n#127.0.0.1 c.com\r\n");
+	const rows = hostRows(f);
+	const none = new Map();
+	assert.equal(allSelected(rows, none), false);
+	const on = stageAll(rows, new Map([["c.com", { kind: "remove" }]] as const), true);
+	// a.com is already on, so it gets no change; c.com stays marked for deletion.
+	assert.deepEqual([...on], [["c.com", { kind: "remove" }], ["b.com", { kind: "enabled", enabled: true }]]);
+	assert.equal(allSelected(rows, on), true);
+	const off = stageAll(rows, on, false);
+	assert.deepEqual([...off], [["c.com", { kind: "remove" }], ["a.com", { kind: "enabled", enabled: false }]]);
+	assert.equal(allSelected(rows, off), false);
+	assert.equal(allSelected([], none), false);
+});
+
+test("moveItem reorders and clamps at the ends", async () => {
+	const { moveItem } = await import("../src/core/hosts.ts");
+	assert.deepEqual(moveItem(["a", "b", "c"], 2, -1), ["a", "c", "b"]);
+	assert.deepEqual(moveItem(["a", "b", "c"], 0, 1), ["b", "a", "c"]);
+	assert.deepEqual(moveItem(["a", "b", "c"], 0, -1), ["a", "b", "c"]);
+	assert.deepEqual(moveItem(["a", "b", "c"], 2, 5), ["a", "b", "c"]);
+	assert.deepEqual(moveItem(["a", "b", "c"], 9, 1), ["a", "b", "c"]);
+});
+
 test("fileHosts and setLineInList for picking group members", async () => {
 	const { fileHosts, setLineInList } = await import("../src/core/hosts.ts");
 	const f = parseHosts(DEFAULT_WINDOWS_HOSTS + "127.0.0.1 a.com b.com\r\n#127.0.0.1 a.com\r\n");
