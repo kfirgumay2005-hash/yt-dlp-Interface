@@ -1,6 +1,6 @@
 {
   "name": "ytdlpinterface",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Download video and audio with yt-dlp from inside Obsidian.",
   "main": "main.js",
   "type": "module",

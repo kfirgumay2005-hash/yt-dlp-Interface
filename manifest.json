@@ -1,7 +1,7 @@
 {
 	"id": "ytdlpinterface",
 	"name": "yt-dlp Interface",
-	"version": "0.1.6",
+	"version": "0.1.7",
 	"minAppVersion": "1.7.2",
 	"description": "Download video and audio from YouTube and many other sites with yt-dlp.",
 	"author": "KfirG",
