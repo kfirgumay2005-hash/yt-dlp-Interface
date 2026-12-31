@@ -4,15 +4,17 @@ import { iso6392 } from "./srt.ts";
 
 /**
  * The known-working GIF command, with fps and width as parameters:
+ * (`seek`: optional input options such as -ss / -t)
  * ffmpeg -i clip.mp4 -vf "fps=15,scale=480:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse" output.gif
  */
-export function gifArgs(input: string, output: string, fps: number, width: number): string[] {
+export function gifArgs(input: string, output: string, fps: number, width: number, seek: readonly string[] = []): string[] {
 	const f = Math.min(50, Math.max(1, Math.round(fps)));
 	const w = Math.min(1920, Math.max(16, Math.round(width)));
 	return [
 		"-hide_banner",
 		"-nostdin",
 		"-y",
+		...seek,
 		"-i",
 		input,
 		"-vf",

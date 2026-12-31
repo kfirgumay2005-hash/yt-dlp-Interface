@@ -54,6 +54,17 @@ export async function pickFile(opts: PickOptions = {}): Promise<string | null> {
 	return pickFileWithInput(opts);
 }
 
+/** Native "open files" dialog for one or more files. Empty when cancelled. */
+export async function pickFiles(opts: PickOptions = {}): Promise<string[]> {
+	const dialog = electron()?.remote?.dialog;
+	if (dialog) {
+		const r = await dialog.showOpenDialog({ title: opts.title, defaultPath: opts.defaultPath, properties: ["openFile", "multiSelections", "dontAddToRecent"], filters: opts.filters });
+		return r.canceled ? [] : r.filePaths;
+	}
+	const one = await pickFileWithInput(opts);
+	return one ? [one] : [];
+}
+
 /** Native "choose folder" dialog. */
 export async function pickFolder(opts: PickOptions = {}): Promise<string | null> {
 	const dialog = electron()?.remote?.dialog;

@@ -17,6 +17,7 @@ Download video and audio from YouTube and hundreds of other sites with [yt-dlp](
 - **Side panel** (ribbon icon or the command *Open panel*):
   - **Download**: paste links (one per line), pick a preset, quality, container, subtitles and folder, then press *Download* (or Ctrl+Enter).
   - **Search**: search YouTube. Each result can be downloaded, linked, saved offline, or dragged into a note.
+  - **Convert**: turn files you already have into another format, or cut out a part.
   - **Queue**: progress, speed and time left, with cancel, retry, open and show in folder.
   - **Library**: everything you downloaded.
   - **Hosts** (Windows): block and unblock sites.
@@ -32,6 +33,13 @@ Download video and audio from YouTube and hundreds of other sites with [yt-dlp](
   - Audio only: MP3, M4A, Opus, OGG (Vorbis), FLAC or WAV.
   - A clip (time range), a GIF, subtitles only, or the thumbnail only.
   - Edit, duplicate, reorder or add your own, with raw yt-dlp arguments if you want them.
+- **Convert and cut files** (ffmpeg, on your computer): MP4 to MP3, MP3 to MP4 (with the cover art or a black picture), and between:
+  - Video: MP4, MKV, WebM, MOV, AVI, WMV, TS. A video can also become sound, a GIF or a single picture.
+  - Audio: MP3, M4A, AAC, Opus, OGG, FLAC, ALAC, WAV, AIFF, WMA.
+  - Images: JPG, PNG, WebP, GIF, BMP, TIFF. Subtitles: SRT, VTT, ASS.
+  - Open the *Convert* tab, or right-click a file in the file explorer and choose *Convert or cut…*. The original is never changed.
+- **Default download folder**: any folder in the vault or outside it. Choose a folder in the panel and press *Always save here*.
+- **Cutting**: every video and audio preset (MP3 too) can download only a part, from any time to any time.
 - **Clips and GIFs**: download only a time range (`8`, `0:08`, `00:00:08`; a `t=` time in the link becomes the start), or turn it into an optimized GIF.
 - **Subtitles**: choose your languages, include auto-generated captions, and get YouTube's "rolling" auto-captions cleaned into readable two-line blocks. Subtitles are embedded as tracks in MP4/MKV, or kept as `.srt`.
 - **Series mode**: each pasted link (or every item of a playlist) becomes the next episode, named `Name S01E00001.mp4` and saved in `Series/Name/`.
@@ -137,6 +145,7 @@ Locally, the plugin runs `yt-dlp`, `ffmpeg`, `ffprobe`, `deno`, `python`/`py` an
 ## Windows notes
 
 - **Plugin folders**: *Settings → Folders* sets where the plugin keeps installed tools, hosts backups and temporary download files (absolute paths, or relative to the vault). When you change one, the plugin offers to move what is already there.
+- **Syncing the vault between computers**: folders outside the vault are saved relative to your home folder (`~\Downloads`), and a path of another computer's user (`C:\Users\someone\Downloads`) is matched to your own home folder.
 - Titles and folders with Hebrew and other non-English characters are fine: yt-dlp runs with UTF-8 output.
 - File names are made safe: characters Windows forbids are removed, and reserved names (`CON`, `NUL`…) and the 260-character path limit are handled. Existing files are never overwritten silently; you get `Title (1).mp4`, or you're asked first.
 - **Corporate networks** that inspect HTTPS: the *Corporate network* setting (on by default on Windows) makes yt-dlp use the Windows certificate store. Certificate checks are never turned off.
@@ -156,6 +165,7 @@ All commands have no default hotkeys; set your own in *Settings → Hotkeys*.
   - Download link under cursor (+ with options…)
   - Download all links in this note…
   - Make GIF from link under cursor
+  - Convert or cut files… · Convert or cut the current file…
   - Cancel current download · Cancel all downloads · Retry failed downloads
 - **Notes**: Fill in video titles in this note
 - **Tools**: Check for tool updates · Update yt-dlp now · Open tools setup · Check tools again

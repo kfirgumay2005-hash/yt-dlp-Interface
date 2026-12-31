@@ -191,6 +191,17 @@ export function cleanupRollingSrt(text: string, opts: CleanupOptions = {}): stri
 	return serializeSrt(dedupe(buildBlocks(lines, opts)));
 }
 
+/** Keep only the cues inside a cut (seconds) and move them so the cut starts at 0. */
+export function cutSrt(text: string, start: number, end: number | null): string {
+	const from = start * 1000;
+	const to = end === null ? Infinity : end * 1000;
+	return serializeSrt(
+		parseSrt(text)
+			.filter((c) => c.end > from && c.start < to)
+			.map((c) => ({ ...c, start: Math.max(c.start, from) - from, end: Math.min(c.end, to) - from })),
+	);
+}
+
 /** "Video title.en.srt" -> "en"; "Video title.he-IL.srt" -> "he-IL". */
 export function srtLanguage(fileName: string): string | null {
 	const m = fileName.match(/\.([a-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})*)\.srt$/i);

@@ -136,9 +136,20 @@ export function outputKind(kind: PresetKind): "video" | "audio" | "image" | "tex
 	return "video";
 }
 
+/** Can only a time range of this preset's output be downloaded? */
+export function canCut(kind: PresetKind): boolean {
+	return kind !== "subtitles" && kind !== "thumbnail";
+}
+
+/** Clip and GIF presets are about a time range, so they need one; for the others it is optional. */
+export function needsRange(kind: PresetKind): boolean {
+	return kind === "clip" || kind === "gif";
+}
+
 /** Which tools a preset needs. */
-export function requiredTools(preset: Preset, opts: { subtitlesEmbed: boolean }): Array<"yt-dlp" | "ffmpeg"> {
+export function requiredTools(preset: Preset, opts: { subtitlesEmbed: boolean; cut?: boolean }): Array<"yt-dlp" | "ffmpeg"> {
 	const needsFfmpeg =
+		!!opts.cut ||
 		preset.kind === "audio" ||
 		preset.kind === "clip" ||
 		preset.kind === "gif" ||

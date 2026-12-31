@@ -6,12 +6,12 @@
 
 import { Modal, Notice, Setting } from "obsidian";
 import type { Destination, NoteTarget } from "../core/jobs.ts";
-import { CONTAINERS, HEIGHTS, type Container } from "../core/presets.ts";
-import { formatDuration, formatTime, parseTime, timesFromUrl } from "../core/timecode.ts";
+import { canCut, CONTAINERS, HEIGHTS, needsRange, type Container } from "../core/presets.ts";
+import { formatDuration, formatTime, parseRange, parseTime, timesFromUrl } from "../core/timecode.ts";
 import type { MediaInfo } from "../download/engine.ts";
 import type { DownloadRequest } from "../download/service.ts";
 import type YtDlpPlugin from "../main.ts";
-import { favoriteDestination, favoriteLabel, pickDestination } from "./destinationPicker.ts";
+import { destinationLabel, favoriteDestination, favoriteLabel, pickDestination } from "./destinationPicker.ts";
 
 export interface OptionsContext {
 	urls: string[];
@@ -34,6 +34,8 @@ export class OptionsModal extends Modal {
 	private destination: Destination | "default" = "default";
 	private clipStart = "";
 	private clipEnd = "";
+	/** The user typed the times (otherwise they follow the link's t= for clips and GIFs only). */
+	private clipTouched = false;
 	private gifFps = 15;
 	private gifWidth = 480;
 	private gifKeep = false;
@@ -52,9 +54,15 @@ export class OptionsModal extends Modal {
 		this.subtitles = plugin.settings.subtitlesEnabled;
 		this.replace = !!ctx.replaceLink && ctx.note?.mode === "replace";
 		this.insert = !!ctx.note && !this.replace && plugin.settings.insertIntoNote;
-		const t = timesFromUrl(ctx.urls[0] ?? "");
-		if (t.start !== null) this.clipStart = formatTime(t.start).replace(/^00:/, "");
-		if (t.end !== null) this.clipEnd = formatTime(t.end).replace(/^00:/, "");
+	}
+
+	/** Use the link's t= / end= for clips and GIFs; other presets start with the whole file. */
+	private fillClipTimes(needed: boolean): void {
+		if (this.clipTouched) return;
+		const t = timesFromUrl(this.ctx.urls[0] ?? "");
+		const show = (n: number | null) => (needed && n !== null ? formatTime(n).replace(/^00:/, "") : "");
+		this.clipStart = show(t.start);
+		this.clipEnd = show(t.end);
 	}
 
 	override onOpen(): void {
@@ -150,7 +158,10 @@ export class OptionsModal extends Modal {
 			});
 			new Setting(c).setName("Subtitles").addToggle((t) => t.setValue(this.subtitles).onChange((v) => (this.subtitles = v)));
 		}
-		if (preset.kind === "clip" || preset.kind === "gif") this.renderClip(c, preset.kind === "gif");
+		if (canCut(preset.kind)) {
+			this.fillClipTimes(needsRange(preset.kind));
+			this.renderClip(c, preset.kind === "gif", !needsRange(preset.kind));
+		}
 		if (this.ctx.urls.length === 1 && preset.kind !== "subtitles" && preset.kind !== "thumbnail") {
 			const fn = new Setting(c).setName("File name").setDesc("Without extension. Empty = the video's title (or your file name template).");
 			fn.settingEl.addClass("ytdlp-options-filename");
@@ -162,7 +173,7 @@ export class OptionsModal extends Modal {
 				if (f.folder) d.addOption(`fav:${i}`, `★ ${favoriteLabel(f)}`);
 			});
 			d.addOption("choose", "Choose folder…");
-			if (typeof this.destination === "object") d.addOption("picked", this.describe(this.destination));
+			if (typeof this.destination === "object") d.addOption("picked", destinationLabel(this.destination));
 			d.setValue(typeof this.destination === "object" ? "picked" : "default");
 			d.onChange(async (v) => {
 				if (v === "choose") {
@@ -204,13 +215,14 @@ export class OptionsModal extends Modal {
 		ok.addEventListener("click", () => void this.confirm());
 	}
 
-	private renderClip(c: HTMLElement, gif: boolean): void {
-		const row = new Setting(c).setName("Time range").setDesc("Like 8, 0:08 or 00:00:08. A t= time in the link is used as the start.");
+	private renderClip(c: HTMLElement, gif: boolean, optional: boolean): void {
+		const row = new Setting(c).setName(optional ? "Cut (optional)" : "Time range").setDesc(optional ? "Only this part, like 0:08 to 0:12. Empty = everything." : "Like 8, 0:08 or 00:00:08. A t= time in the link is used as the start.");
 		row.settingEl.addClass("ytdlp-options-clip");
 		const time = (ph: string, get: () => string, set: (v: string) => void) =>
 			row.addText((t) => {
 				t.setPlaceholder(ph).setValue(get()).onChange((v) => {
 					set(v);
+					this.clipTouched = true;
 					t.inputEl.toggleClass("is-invalid", !!v.trim() && parseTime(v) === null);
 				});
 				t.inputEl.addClass("ytdlp-time-input");
@@ -234,12 +246,6 @@ export class OptionsModal extends Modal {
 		new Setting(c).setName("Keep source clip").setDesc("Also keep the short video the GIF was made from.").addToggle((t) => t.setValue(this.gifKeep).onChange((v) => (this.gifKeep = v)));
 	}
 
-	private describe(d: Destination): string {
-		if (d.kind === "vault") return `📁 ${d.folder || "Vault root"}`;
-		if (d.kind === "external") return `📁 ${d.path}`;
-		return "Attachment folder";
-	}
-
 	private async confirm(): Promise<void> {
 		const preset = this.plugin.downloads.engine.preset(this.presetId);
 		const overrides: DownloadRequest["overrides"] = {};
@@ -247,14 +253,13 @@ export class OptionsModal extends Modal {
 		if (this.container) overrides.container = this.container;
 		if (preset.kind === "video" || preset.kind === "clip") overrides.subtitles = this.subtitles;
 		if (this.fileName.trim()) overrides.fileName = this.fileName.trim();
-		if (preset.kind === "clip" || preset.kind === "gif") {
-			const start = parseTime(this.clipStart || "0");
-			const end = parseTime(this.clipEnd);
-			if (start === null || end === null || end <= start) {
-				new Notice("Enter a start and an end time (the end must be after the start).");
+		if (canCut(preset.kind)) {
+			const { range, error } = parseRange(this.clipStart, this.clipEnd);
+			if (error || (!range && needsRange(preset.kind))) {
+				new Notice(error ?? "Enter a start or an end time.");
 				return;
 			}
-			overrides.clip = { start, end };
+			if (range) overrides.clip = range;
 			if (preset.kind === "gif") overrides.gif = { fps: this.gifFps, width: this.gifWidth, keepSource: this.gifKeep };
 		}
 		let note: NoteTarget | undefined;

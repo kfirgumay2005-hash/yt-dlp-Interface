@@ -3,7 +3,7 @@ import type { TutorialDef } from "../types.ts";
 export const rightClickTutorial: TutorialDef = {
 	id: "right-click",
 	title: "Right-click downloads & destinations",
-	version: 1,
+	version: 2,
 	description: "Download any link in a note with a right-click; choose where files go and how they land in the note.",
 	steps: [
 		{
@@ -28,9 +28,15 @@ export const rightClickTutorial: TutorialDef = {
 		},
 		{
 			title: "Where files go",
-			body: "By default downloads follow Obsidian's “Default location for new attachments”. You can use a fixed media folder, or be asked every time.",
+			body: "By default downloads follow Obsidian's “Default location for new attachments”. You can use a default folder of your own, or be asked every time.",
 			prepare: (p) => p.openSettings({ category: "folders" }),
 			target: '[data-ytdlp-setting="destinationMode"]',
+		},
+		{
+			title: "Your default folder",
+			body: "Choose a folder in the vault, or anywhere on the computer with “Outside vault…”. In the panel, “Always save here” under a chosen folder does the same; in the folder picker, hold Shift while choosing.",
+			prepare: (p) => p.openSettings({ category: "folders" }),
+			target: '[data-ytdlp-setting="customFolder"]',
 		},
 		{
 			title: "Favourite folders",

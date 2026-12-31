@@ -32,6 +32,8 @@ These rules apply to every change in this repo, by anyone (human or AI).
 - `src/tools/` — tool detection, GitHub client, downloader, zip reader, installer, update service.
 - `src/download/` — queue, engine (info, run, post-process, place files), service (entry point for
   every download), post-processors (subtitles, GIF), note integration, library, search.
+- `src/convert/` — converting and cutting local files with ffmpeg (service, commands and file menus);
+  the formats and arguments are in `src/core/convert.ts`, the tab in `src/ui/view/convertTab.ts`.
 - `src/hosts/` — hosts-file service (backup, elevated write, verify) and controller (groups,
   temporary unblock, status bar, menus); Windows only.
 - `src/player/` — stream resolution, the media player, Reading view / Live Preview / offline block.

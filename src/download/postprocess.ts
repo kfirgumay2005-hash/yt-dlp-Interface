@@ -9,7 +9,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { containerOf, embedSubtitlesArgs, gifArgs } from "../core/ffmpegArgs.ts";
 import { log } from "../core/log.ts";
-import { cleanupRollingSrt, srtLanguage } from "../core/srt.ts";
+import { cleanupRollingSrt, cutSrt, srtLanguage } from "../core/srt.ts";
 import { displayCommand } from "../core/shellwords.ts";
 import { describeFailure, run } from "../process/run.ts";
 import type YtDlpPlugin from "../main.ts";
@@ -49,6 +49,20 @@ export function subtitlePostProcessor(plugin: YtDlpPlugin): PostProcessor {
 					log.warn(`Couldn't clean up ${path.basename(f)}`, e);
 				}
 			}
+		}
+		// The subtitles cover the whole video; match them to the part that was downloaded.
+		const cut = kind === "subtitles" ? undefined : ctx.job.overrides.clip;
+		if (cut) {
+			for (const f of [...srts]) {
+				const text = cutSrt(await fs.promises.readFile(f, "utf8"), cut.start, cut.end);
+				if (text) await fs.promises.writeFile(f, text, "utf8");
+				else {
+					// Nobody speaks in this part.
+					await fs.promises.rm(f, { force: true });
+					srts.splice(srts.indexOf(f), 1);
+				}
+			}
+			if (srts.length === 0) return;
 		}
 		if (kind === "subtitles" || !s.embedSubtitles) return;
 

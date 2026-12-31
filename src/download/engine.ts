@@ -8,7 +8,7 @@ import * as path from "node:path";
 import { FileSystemAdapter, normalizePath, TFile, type App } from "obsidian";
 import { buildDownloadArgs, buildInfoArgs, type BuildInput } from "../core/args.ts";
 import { looksLikeOutdatedExtractor } from "../core/github.ts";
-import type { DownloadJob } from "../core/jobs.ts";
+import type { Destination, DownloadJob } from "../core/jobs.ts";
 import { log } from "../core/log.ts";
 import { builtinPreset, DEFAULT_PRESET_ID, type Preset } from "../core/presets.ts";
 import { parseLine, ProgressTracker } from "../core/progress.ts";
@@ -163,8 +163,22 @@ export class DownloadEngine {
 		return path.join(this.plugin.folderPath("tempFolder"), job.id);
 	}
 
+	/** The folder on this computer for an external destination, created if needed. */
+	async prepareFolder(folder: string): Promise<string> {
+		const local = this.plugin.localPath(folder);
+		if (local !== path.normalize(folder)) log.info(`Using ${local} for ${folder} on this computer`);
+		try {
+			await fs.promises.mkdir(local, { recursive: true });
+		} catch (e) {
+			throw new Error(`Can't save to “${local}” on this computer. Choose another folder in Settings → yt-dlp interface → Folders. (${(e as Error).message})`);
+		}
+		return local;
+	}
+
 	/** The queue's runner. */
 	async run(job: DownloadJob, ctl: RunControl): Promise<void> {
+		// Settings and queued jobs may come from another computer: check the folder before downloading.
+		if (job.destination.kind === "external") job.destination = { kind: "external", path: await this.prepareFolder(job.destination.path) };
 		const preset = this.preset(job.presetId);
 		const cmd = this.ytdlp();
 		// 1. Info.
@@ -225,7 +239,7 @@ export class DownloadEngine {
 			// Main files first so the embed points at the video, not a subtitle.
 			const mainSet = new Set(post.mainFiles.map((f) => path.resolve(f)));
 			results.sort((a, b) => Number(mainSet.has(path.resolve(b))) - Number(mainSet.has(path.resolve(a))));
-			job.files = await this.placeResults(job, results);
+			job.files = await this.placeResults(job.destination, results);
 			if (job.files.length === 0) throw new Error("All files were skipped.");
 		} finally {
 			void removeDirWithRetries(tempDir).then((ok) => {
@@ -320,13 +334,14 @@ export class DownloadEngine {
 		return a.getBasePath();
 	}
 
-	private async placeResults(job: DownloadJob, files: string[]): Promise<string[]> {
+	/** Move files to a destination. Returns vault paths, or absolute paths for external folders. */
+	async placeResults(dest: Destination, files: string[]): Promise<string[]> {
 		const out: string[] = [];
 		const onConflict = async (name: string): Promise<ConflictChoice> => (this.plugin.settings.overwrite === "ask" ? this.hooks.onConflict(name) : "rename");
-		const dest = job.destination;
 		if (dest.kind === "external") {
+			const folder = await this.prepareFolder(dest.path);
 			for (const f of files) {
-				const placed = await placeFile(f, dest.path, { onConflict });
+				const placed = await placeFile(f, folder, { onConflict });
 				if (placed) out.push(placed);
 			}
 			return out;

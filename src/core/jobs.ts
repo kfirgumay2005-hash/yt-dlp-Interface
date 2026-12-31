@@ -27,8 +27,8 @@ export type Destination =
 export interface ClipRange {
 	/** Seconds. */
 	start: number;
-	/** Seconds; must be > start. */
-	end: number;
+	/** Seconds; must be > start. null = until the end. */
+	end: number | null;
 }
 
 export interface GifOptions {

@@ -7,7 +7,7 @@ function linksBox(): HTMLTextAreaElement | null {
 export const firstDownloadTutorial: TutorialDef = {
 	id: "first-download",
 	title: "Your first download",
-	version: 2,
+	version: 3,
 	description: "The yt-dlp interface panel: paste a link, pick a preset and download; then watch it in the queue.",
 	steps: [
 		{
@@ -35,7 +35,7 @@ export const firstDownloadTutorial: TutorialDef = {
 		},
 		{
 			title: "Where it's saved",
-			body: "By default files go where Obsidian puts attachments. Pick a favourite folder or “Choose…” for this download, or change the default in Settings → Folders.",
+			body: "By default files go where Obsidian puts attachments. Pick a favourite folder or “Choose…” for this download, then “Always save here” to make it the default.",
 			target: ".ytdlp-view .ytdlp-field-destination",
 		},
 		{

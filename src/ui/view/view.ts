@@ -1,5 +1,5 @@
 /**
- * The "yt-dlp interface" side panel: a tab bar (Download, Search, Queue, Library, Hosts, Log) and the
+ * The "yt-dlp interface" side panel: a tab bar (Download, Search, Convert, Queue, Library, Hosts, Log) and the
  * active tab's content. Tabs are small classes that render into the panel and clean up after.
  */
 
@@ -7,7 +7,7 @@ import { ItemView, setIcon, type WorkspaceLeaf } from "obsidian";
 import { VIEW_TYPE_YTDLP } from "../../core/constants.ts";
 import type YtDlpPlugin from "../../main.ts";
 
-export type TabId = "download" | "search" | "queue" | "library" | "hosts" | "log";
+export type TabId = "download" | "search" | "convert" | "queue" | "library" | "hosts" | "log";
 
 export interface PanelTab {
 	readonly id: TabId;
@@ -28,7 +28,7 @@ export const TAB_FACTORIES: Array<{ id: TabId; factory: TabFactory; available?: 
 
 export function registerTab(id: TabId, factory: TabFactory, available?: () => boolean): void {
 	if (!TAB_FACTORIES.some((t) => t.id === id)) TAB_FACTORIES.push({ id, factory, available });
-	const order: TabId[] = ["download", "search", "queue", "library", "hosts", "log"];
+	const order: TabId[] = ["download", "search", "convert", "queue", "library", "hosts", "log"];
 	TAB_FACTORIES.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
 }
 

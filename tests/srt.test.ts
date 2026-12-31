@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanText, cleanupRollingSrt, formatSrtTime, iso6392, isRolling, parseSrt, parseSrtTime, serializeSrt, srtLanguage } from "../src/core/srt.ts";
+import { cleanText, cleanupRollingSrt, cutSrt, formatSrtTime, iso6392, isRolling, parseSrt, parseSrtTime, serializeSrt, srtLanguage } from "../src/core/srt.ts";
 import { containerOf, embedSubtitlesArgs, gifArgs } from "../src/core/ffmpegArgs.ts";
 
 /** Real output of yt-dlp --write-auto-subs --convert-subs srt for a YouTube video (overlapping lines). */
@@ -171,4 +171,11 @@ test("ffmpeg arguments: the known-working GIF command, subtitle embedding", () =
 	assert.ok(embedSubtitlesArgs("v.mkv", [{ path: "s.srt", lang: null }], "o.mkv", "mkv").includes("srt"));
 	assert.equal(containerOf("a.MP4"), "mp4");
 	assert.equal(containerOf("a.webm"), "webm");
+});
+
+test("subtitles follow a cut", () => {
+	const srt = "1\n00:00:05,000 --> 00:00:09,000\nA\n\n2\n00:00:10,000 --> 00:00:14,000\nB\n\n3\n00:00:30,000 --> 00:00:31,000\nC\n";
+	assert.equal(cutSrt(srt, 8, 12), "1\n00:00:00,000 --> 00:00:01,000\nA\n\n2\n00:00:02,000 --> 00:00:04,000\nB\n");
+	assert.match(cutSrt(srt, 20, null), /^1\n00:00:10,000 --> 00:00:11,000\nC\n$/);
+	assert.equal(cutSrt(srt, 15, 20), "");
 });

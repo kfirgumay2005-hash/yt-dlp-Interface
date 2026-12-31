@@ -3,7 +3,7 @@ import type { TutorialDef } from "../types.ts";
 export const searchLibraryTutorial: TutorialDef = {
 	id: "search-library",
 	title: "Search & library",
-	version: 1,
+	version: 2,
 	description: "Search YouTube from Obsidian, and find everything you downloaded in the library.",
 	steps: [
 		{
@@ -34,7 +34,7 @@ export const searchLibraryTutorial: TutorialDef = {
 		},
 		{
 			title: "Library actions",
-			body: "Click a title to open or play it. The ⋮ menu reveals it in the vault, inserts an embed into your note, opens the source page, or deletes the file. Drag an item into a note to embed it.",
+			body: "Click a title to open or play it. The ⋮ menu reveals it in the vault, inserts an embed into your note, converts or cuts it, opens the source page, or deletes the file. Drag an item into a note to embed it.",
 			target: ".ytdlp-view .ytdlp-tabbody",
 		},
 		{

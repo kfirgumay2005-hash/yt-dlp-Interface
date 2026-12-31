@@ -2,12 +2,12 @@
 
 import { Notice, setIcon } from "obsidian";
 import type { Destination, NoteTarget } from "../../core/jobs.ts";
-import { CONTAINERS, HEIGHTS, type Container } from "../../core/presets.ts";
-import { parseTime, timesFromUrl, formatTime } from "../../core/timecode.ts";
+import { canCut, CONTAINERS, HEIGHTS, needsRange, type Container } from "../../core/presets.ts";
+import { parseRange, parseTime, timesFromUrl, formatTime } from "../../core/timecode.ts";
 import { extractUrls } from "../../core/urls.ts";
 import type { DownloadRequest } from "../../download/service.ts";
 import type YtDlpPlugin from "../../main.ts";
-import { favoriteDestination, favoriteLabel, pickDestination } from "../destinationPicker.ts";
+import { destinationLabel, favoriteDestination, favoriteLabel, pickDestination, setDefaultDestination } from "../destinationPicker.ts";
 import type { PanelTab, YtDlpView } from "./view.ts";
 import { asyncHandler } from "../../core/async.ts";
 
@@ -23,6 +23,8 @@ export interface PanelForm {
 	insertIntoNote: boolean | null;
 	clipStart: string;
 	clipEnd: string;
+	/** The times came from a t= in the link, not from the user. */
+	clipAuto: boolean;
 	gifFps: number;
 	gifWidth: number;
 	gifKeepSource: boolean;
@@ -43,6 +45,7 @@ export function defaultForm(plugin: YtDlpPlugin): PanelForm {
 		insertIntoNote: null,
 		clipStart: "",
 		clipEnd: "",
+		clipAuto: false,
 		gifFps: 15,
 		gifWidth: 480,
 		gifKeepSource: false,
@@ -197,6 +200,12 @@ export class DownloadTab implements PanelTab {
 		presetSel.value = form.presetId;
 		presetSel.addEventListener("change", () => {
 			form.presetId = presetSel.value;
+			// A t= time in a link only means "cut here" for clips and GIFs.
+			if (form.clipAuto && !needsRange(this.plugin.downloads.engine.preset(form.presetId).kind)) {
+				form.clipStart = form.clipEnd = "";
+				form.clipAuto = false;
+			}
+			this.maybeFillClipStart();
 			this.paint();
 		});
 
@@ -217,7 +226,8 @@ export class DownloadTab implements PanelTab {
 		}
 
 		// Destination.
-		const destSel = field("Save to", "ytdlp-field-destination").createEl("select", { cls: "dropdown" });
+		const destField = field("Save to", "ytdlp-field-destination");
+		const destSel = destField.createEl("select", { cls: "dropdown" });
 		destSel.createEl("option", { value: "default", text: `Default (${this.describeDefault()})` });
 		s.favorites.forEach((f, i) => {
 			if (f.folder) destSel.createEl("option", { value: `fav:${i}`, text: `★ ${favoriteLabel(f)}` });
@@ -233,7 +243,17 @@ export class DownloadTab implements PanelTab {
 				return;
 			}
 			form.destination = destSel.value;
+			this.paint();
 		}));
+		const chosen = this.destination();
+		if (typeof chosen === "object") {
+			const def = destField.createEl("button", { cls: "ytdlp-small-btn ytdlp-set-default", text: "Always save here", attr: { type: "button" } });
+			def.addEventListener("click", asyncHandler(async () => {
+				await setDefaultDestination(this.plugin, chosen);
+				form.destination = "default";
+				this.paint();
+			}));
+		}
 
 		// Toggles.
 		const toggles = el.createDiv({ cls: "ytdlp-toggles" });
@@ -251,7 +271,7 @@ export class DownloadTab implements PanelTab {
 		ins.dataset.ytdlpInsertToggle = "true";
 
 		// Clip / GIF fields.
-		if (preset.kind === "clip" || preset.kind === "gif") this.paintClipFields(el, preset.kind === "gif");
+		if (canCut(preset.kind)) this.paintClipFields(el, preset.kind === "gif", !needsRange(preset.kind));
 
 		for (const section of FORM_SECTIONS) section({ plugin: this.plugin, form, el, rerender: () => this.paint() });
 
@@ -265,7 +285,7 @@ export class DownloadTab implements PanelTab {
 		actions.createDiv({ cls: "ytdlp-muted ytdlp-hint", text: "Ctrl+Enter in the links box also starts the download." });
 	}
 
-	private paintClipFields(el: HTMLElement, gif: boolean): void {
+	private paintClipFields(el: HTMLElement, gif: boolean, optional: boolean): void {
 		const form = this.form;
 		const box = el.createDiv({ cls: "ytdlp-clip-fields" });
 		box.dataset.ytdlpClipFields = "true";
@@ -277,11 +297,12 @@ export class DownloadTab implements PanelTab {
 			i.value = form[key];
 			i.addEventListener("input", () => {
 				form[key] = i.value;
+				form.clipAuto = false;
 				i.toggleClass("is-invalid", !!i.value.trim() && parseTime(i.value) === null);
 			});
 		};
-		time("Start", "clipStart", "0:08");
-		time("End", "clipEnd", "0:12");
+		time(optional ? "Cut from (optional)" : "Start", "clipStart", optional ? "Beginning" : "0:08");
+		time(optional ? "Cut to (optional)" : "End", "clipEnd", optional ? "End" : "0:12");
 		if (gif) {
 			const num = (label: string, key: "gifFps" | "gifWidth", min: number, max: number) => {
 				const f = row.createDiv({ cls: "ytdlp-field" });
@@ -301,21 +322,21 @@ export class DownloadTab implements PanelTab {
 			cb.addEventListener("change", () => (form.gifKeepSource = cb.checked));
 			l.appendText("Keep source clip");
 		}
-		box.createDiv({ cls: "ytdlp-muted", text: "Times like 8, 0:08 or 00:00:08. A t= time in the link is used as the start." });
+		box.createDiv({ cls: "ytdlp-muted", text: optional ? "Times like 8, 0:08 or 00:00:08. Leave empty to download everything." : "Times like 8, 0:08 or 00:00:08. A t= time in the link is used as the start." });
 	}
 
 	/** Use a t= timestamp from the first link as the default clip start. */
 	private maybeFillClipStart(): void {
 		const form = this.form;
-		if (form.clipStart.trim()) return;
+		if (form.clipStart.trim() || !needsRange(this.plugin.downloads.engine.preset(form.presetId).kind)) return;
 		const first = extractUrls(form.links)[0];
 		if (!first) return;
 		const { start, end } = timesFromUrl(first);
 		if (start !== null) {
 			form.clipStart = formatTime(start).replace(/^00:/, "");
 			if (end !== null && !form.clipEnd) form.clipEnd = formatTime(end).replace(/^00:/, "");
-			const preset = this.plugin.downloads.engine.preset(form.presetId);
-			if (preset.kind === "clip" || preset.kind === "gif") this.paint();
+			form.clipAuto = true;
+			this.paint();
 		}
 	}
 
@@ -336,9 +357,7 @@ export class DownloadTab implements PanelTab {
 	private describePicked(v: string): string {
 		try {
 			const d = JSON.parse(v.slice("picked:".length)) as Destination;
-			if (d.kind === "vault") return `📁 ${d.folder || "Vault root"}`;
-			if (d.kind === "external") return `📁 ${d.path}`;
-			return "Attachment folder";
+			return destinationLabel(d);
 		} catch {
 			return "Chosen folder";
 		}
@@ -386,14 +405,13 @@ export class DownloadTab implements PanelTab {
 		if (form.maxHeight) overrides.maxHeight = form.maxHeight;
 		if (form.container) overrides.container = form.container;
 		if (form.subtitles !== null && (preset.kind === "video" || preset.kind === "clip")) overrides.subtitles = form.subtitles;
-		if (preset.kind === "clip" || preset.kind === "gif") {
-			const start = parseTime(form.clipStart || "0");
-			const end = parseTime(form.clipEnd);
-			if (start === null || end === null || end <= start) {
-				new Notice("Enter a start and an end time for the clip (the end must be after the start).");
+		if (canCut(preset.kind)) {
+			const { range, error } = parseRange(form.clipStart, form.clipEnd);
+			if (error || (!range && needsRange(preset.kind))) {
+				new Notice(error ?? "Enter a start or an end time for the clip.");
 				return;
 			}
-			overrides.clip = { start, end };
+			if (range) overrides.clip = range;
 			if (preset.kind === "gif") overrides.gif = { fps: form.gifFps, width: form.gifWidth, keepSource: form.gifKeepSource };
 		}
 		const base: Omit<DownloadRequest, "url"> = { presetId: preset.id, overrides, destination: this.destination(), note: this.noteTarget() };
@@ -408,6 +426,7 @@ export class DownloadTab implements PanelTab {
 			form.links = "";
 			form.clipStart = "";
 			form.clipEnd = "";
+			form.clipAuto = false;
 			if (form.mode === "series") form.seriesStart += jobs.length;
 			this.view.show("queue");
 		}

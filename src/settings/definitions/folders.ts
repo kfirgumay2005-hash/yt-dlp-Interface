@@ -1,5 +1,7 @@
 import * as path from "node:path";
+import { isOutsideVault } from "../../core/folders.ts";
 import { FolderSuggest } from "../../ui/folderSuggest.ts";
+import { setDefaultDestination } from "../../ui/destinationPicker.ts";
 import { pickFolder } from "../../ui/system.ts";
 import { dropdown, number, toggle } from "../controls.ts";
 import { defineSettings, type SettingDef } from "../registry.ts";
@@ -9,11 +11,11 @@ export const folderSettings: SettingDef[] = [
 	dropdown("destinationMode", {
 		category: "folders",
 		name: "Where downloads go",
-		desc: "Attachment folder: follow Obsidian's “Default location for new attachments”. Media folder: always the folder below. Favourite: the first favourite folder. Ask: choose a folder every time.",
+		desc: "Attachment folder: follow Obsidian's “Default location for new attachments”. Default folder: always the folder below. Favourite: the first favourite folder. Ask: choose a folder every time.",
 		keywords: ["destination", "location", "folder", "attachments", "save", "where", "path"],
 		options: [
 			["attachments", "Attachment folder (Obsidian's setting)"],
-			["custom", "Media folder"],
+			["custom", "Default folder (below)"],
 			["favorite", "First favourite folder"],
 			["ask", "Ask every time"],
 		],
@@ -23,19 +25,29 @@ export const folderSettings: SettingDef[] = [
 		{
 			id: "customFolder",
 			category: "folders",
-			name: "Media folder",
-			desc: "A folder in your vault for downloads (created when needed).",
+			name: "Default download folder",
+			desc: "A folder in your vault, or anywhere on this computer with “Outside vault…”. Created when needed. In paths, ~ is your home folder, so ~\\Downloads works on every computer you sync with. Choosing a folder here turns on “Default folder” above.",
 			keys: ["customFolder"],
-			keywords: ["media", "folder", "custom", "videos", "downloads"],
-			render: ({ plugin, setting }) => {
+			keywords: ["default", "media", "outside vault", "folder", "custom", "videos", "downloads"],
+			render: ({ plugin, setting, refresh }) => {
 				setting.addSearch((s) => {
 					s.setPlaceholder("Media").setValue(plugin.settings.customFolder);
 					new FolderSuggest(plugin.app, s.inputEl, () => {});
 					s.onChange(async (v) => {
-						plugin.settings.customFolder = v.trim().replace(/^\/+|\/+$/g, "");
+						const folder = v.trim();
+						plugin.settings.customFolder = isOutsideVault(folder, path) ? plugin.portablePath(folder) : folder.replace(/^\/+|\/+$/g, "");
+						if (folder) plugin.settings.destinationMode = "custom";
 						await plugin.saveSettings();
 					});
 				});
+				setting.addButton((b) =>
+					b.setButtonText("Outside vault…").onClick(async () => {
+						const picked = await pickFolder({ title: "Choose the default folder for downloads" });
+						if (!picked) return;
+						await setDefaultDestination(plugin, { kind: "external", path: picked });
+						refresh();
+					}),
+				);
 			},
 		},
 		{
@@ -73,7 +85,7 @@ export const folderSettings: SettingDef[] = [
 					outside.addEventListener("click", asyncHandler(async () => {
 						const picked = await pickFolder({ title: "Choose a folder outside the vault" });
 						if (!picked) return;
-						folder.value = picked;
+						folder.value = plugin.portablePath(picked);
 						if (!name.value) name.value = path.basename(picked);
 						await commit();
 						refresh();

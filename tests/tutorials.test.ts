@@ -10,6 +10,7 @@ const REQUIRED = [
 	"Your first download",
 	"Right-click downloads & destinations",
 	"Clips and GIFs",
+	"Convert and cut files",
 	"Series & playlists",
 	"Subtitles",
 	"Search & library",
@@ -19,7 +20,7 @@ const REQUIRED = [
 	"In-note player & offline copies",
 ];
 
-const TABS = ["download", "search", "queue", "library", "hosts", "log"];
+const TABS = ["download", "search", "convert", "queue", "library", "hosts", "log"];
 
 test("all required tutorials ship", () => {
 	const titles = ALL_TUTORIALS.map((t) => t.title);

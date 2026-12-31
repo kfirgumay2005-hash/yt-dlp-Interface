@@ -72,6 +72,13 @@ export class LibraryService {
 		this.changed();
 	}
 
+	/** Add a file made by the converter. */
+	recordFile(file: Pick<LibraryItem, "id" | "path" | "external" | "presetName" | "duration" | "size">): void {
+		const title = (file.path.split(/[\\/]/).pop() ?? file.path).replace(/\.[^.]+$/, "");
+		this.plugin.state.library = addToLibrary(this.items, [{ ...file, title, url: "", kind: kindOfFile(file.path), downloadedAt: Date.now() }]);
+		this.changed();
+	}
+
 	exists(item: LibraryItem): boolean {
 		if (item.external) return fs.existsSync(item.path);
 		return this.plugin.app.vault.getAbstractFileByPath(item.path) instanceof TFile;

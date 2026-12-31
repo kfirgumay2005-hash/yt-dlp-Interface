@@ -3,8 +3,9 @@
  * one of the favourite folders, or "Outside vault…" via the system folder dialog.
  */
 
-import { FuzzySuggestModal, TFolder, type FuzzyMatch } from "obsidian";
+import { FuzzySuggestModal, Notice, TFolder, type FuzzyMatch } from "obsidian";
 import * as path from "node:path";
+import { isOutsideVault } from "../core/folders.ts";
 import type { Destination } from "../core/jobs.ts";
 import type YtDlpPlugin from "../main.ts";
 import { pickFolder } from "./system.ts";
@@ -16,11 +17,18 @@ type Item =
 	| { kind: "outside"; label: string };
 
 export function favoriteDestination(folder: string): Destination {
-	return path.isAbsolute(folder) ? { kind: "external", path: folder } : { kind: "vault", folder: folder.replace(/^\/+|\/+$/g, "") };
+	return isOutsideVault(folder, path) ? { kind: "external", path: folder } : { kind: "vault", folder: folder.replace(/^\/+|\/+$/g, "") };
 }
 
 export function favoriteLabel(f: { name: string; folder: string }): string {
-	return f.name || (path.isAbsolute(f.folder) ? path.basename(f.folder) || f.folder : f.folder || "Vault root");
+	return f.name || (isOutsideVault(f.folder, path) ? path.basename(f.folder) || f.folder : f.folder || "Vault root");
+}
+
+/** Short text for a chosen destination. */
+export function destinationLabel(d: Destination): string {
+	if (d.kind === "vault") return `📁 ${d.folder || "Vault root"}`;
+	if (d.kind === "external") return `📁 ${d.path}`;
+	return "Attachment folder";
 }
 
 class DestinationPicker extends FuzzySuggestModal<Item> {
@@ -28,8 +36,9 @@ class DestinationPicker extends FuzzySuggestModal<Item> {
 	private sourcePath: string;
 	private resolve: (d: Destination | null) => void;
 	private chosen = false;
+	private saveDefault: ((d: Destination) => void) | null = null;
 
-	constructor(plugin: YtDlpPlugin, sourcePath: string, resolve: (d: Destination | null) => void) {
+	constructor(plugin: YtDlpPlugin, sourcePath: string, offerDefault: boolean, resolve: (d: Destination | null) => void) {
 		super(plugin.app);
 		this.plugin = plugin;
 		this.sourcePath = sourcePath;
@@ -38,8 +47,16 @@ class DestinationPicker extends FuzzySuggestModal<Item> {
 		this.setInstructions([
 			{ command: "↑↓", purpose: "to navigate" },
 			{ command: "↵", purpose: "to choose" },
+			...(offerDefault ? [{ command: "shift ↵ / shift click", purpose: "to choose and save as default" }] : []),
 			{ command: "esc", purpose: "to cancel" },
 		]);
+		if (offerDefault) {
+			this.scope.register(["Shift"], "Enter", (e) => {
+				this.selectActiveSuggestion(e);
+				return false;
+			});
+			this.saveDefault = (d) => void setDefaultDestination(plugin, d);
+		}
 	}
 
 	override getItems(): Item[] {
@@ -63,20 +80,24 @@ class DestinationPicker extends FuzzySuggestModal<Item> {
 		if (m.item.kind === "outside" || m.item.kind === "attachments") el.addClass("ytdlp-suggest-special");
 	}
 
-	override onChooseItem(item: Item): void {
+	override onChooseItem(item: Item, evt: MouseEvent | KeyboardEvent): void {
 		this.chosen = true;
+		const finish = (d: Destination | null) => {
+			if (d && evt.shiftKey) this.saveDefault?.(d);
+			this.resolve(d);
+		};
 		switch (item.kind) {
 			case "folder":
-				this.resolve({ kind: "vault", folder: item.path });
+				finish({ kind: "vault", folder: item.path });
 				break;
 			case "favorite":
-				this.resolve(favoriteDestination(item.folder));
+				finish(favoriteDestination(item.folder));
 				break;
 			case "attachments":
-				this.resolve({ kind: "attachments", sourcePath: this.sourcePath });
+				finish({ kind: "attachments", sourcePath: this.sourcePath });
 				break;
 			case "outside":
-				void pickFolder({ title: "Choose a folder outside the vault" }).then((p) => this.resolve(p ? { kind: "external", path: p } : null));
+				void pickFolder({ title: "Choose a folder outside the vault" }).then((p) => finish(p ? { kind: "external", path: p } : null));
 				break;
 		}
 	}
@@ -90,10 +111,22 @@ class DestinationPicker extends FuzzySuggestModal<Item> {
 	}
 }
 
-export function pickDestination(plugin: YtDlpPlugin, sourcePath = ""): Promise<Destination | null> {
+/** Make this the folder downloads go to from now on. */
+export async function setDefaultDestination(plugin: YtDlpPlugin, d: Destination): Promise<void> {
+	const s = plugin.settings;
+	if (d.kind === "attachments") s.destinationMode = "attachments";
+	else {
+		s.destinationMode = "custom";
+		s.customFolder = d.kind === "external" ? plugin.portablePath(d.path) : d.folder;
+	}
+	await plugin.saveSettings();
+	new Notice(`Downloads are now saved to: ${d.kind === "attachments" ? "the attachment folder" : s.customFolder || "the vault root"}`);
+}
+
+export function pickDestination(plugin: YtDlpPlugin, sourcePath = "", offerDefault = true): Promise<Destination | null> {
 	return new Promise((resolve) => {
 		let done = false;
-		new DestinationPicker(plugin, sourcePath, (d) => {
+		new DestinationPicker(plugin, sourcePath, offerDefault, (d) => {
 			if (done) return;
 			done = true;
 			resolve(d);

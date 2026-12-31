@@ -337,7 +337,7 @@ export interface PluginState {
 	/** Every file the plugin downloaded (pruned when files disappear). */
 	library: LibraryItem[];
 	/** Last tab shown in the side panel. */
-	lastTab: "download" | "search" | "queue" | "library" | "hosts" | "log";
+	lastTab: "download" | "search" | "convert" | "queue" | "library" | "hosts" | "log";
 	/** True once music.youtube.com was taken out of a YouTube group saved by an older version. */
 	youtubeMusicMigrated: boolean;
 }

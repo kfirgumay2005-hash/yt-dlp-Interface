@@ -64,7 +64,23 @@ export function timesFromUrl(url: string): { start: number | null; end: number |
 	return { start: read("t") ?? read("start"), end: read("end") };
 }
 
-/** Value for yt-dlp --download-sections: "*00:00:08-00:00:12". */
-export function sectionArg(start: number, end: number): string {
-	return `*${formatTime(start)}-${formatTime(end)}`;
+/** Value for yt-dlp --download-sections: "*00:00:08-00:00:12", or "*00:00:08-inf" without an end. */
+export function sectionArg(start: number, end: number | null): string {
+	return `*${formatTime(start)}-${end === null ? "inf" : formatTime(end)}`;
+}
+
+/**
+ * Read a start and an end typed by the user. Both empty = the whole file (null). An empty start is
+ * the beginning, an empty end is the end of the file. `error` is a message for the user.
+ */
+export function parseRange(startText: string, endText: string): { range: { start: number; end: number | null } | null; error?: string } {
+	const a = startText.trim();
+	const b = endText.trim();
+	if (!a && !b) return { range: null };
+	const start = a ? parseTime(a) : 0;
+	const end = b ? parseTime(b) : null;
+	if (start === null || (b && end === null)) return { range: null, error: "Write times like 8, 0:08 or 00:00:08." };
+	if (end !== null && end <= start) return { range: null, error: "The end time must be after the start time." };
+	if (start === 0 && end === null) return { range: null };
+	return { range: { start, end } };
 }

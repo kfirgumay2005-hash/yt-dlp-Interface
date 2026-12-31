@@ -84,7 +84,7 @@ export class DownloadService {
 		const s = this.plugin.settings;
 		switch (s.destinationMode) {
 			case "custom":
-				return { kind: "vault", folder: s.customFolder };
+				return favoriteDestination(s.customFolder);
 			case "favorite": {
 				const f = s.favorites[0];
 				return f?.folder ? favoriteDestination(f.folder) : { kind: "attachments", sourcePath };
@@ -110,7 +110,7 @@ export class DownloadService {
 		const needed = new Set<"yt-dlp" | "ffmpeg">();
 		presets.forEach((p, i) => {
 			if (requests[i].overrides?.offline) needed.add("yt-dlp");
-			else requiredTools(p, { subtitlesEmbed: !!(requests[i].overrides?.subtitles ?? s.subtitlesEnabled) }).forEach((t) => needed.add(t));
+			else requiredTools(p, { subtitlesEmbed: !!(requests[i].overrides?.subtitles ?? s.subtitlesEnabled), cut: !!requests[i].overrides?.clip }).forEach((t) => needed.add(t));
 		});
 		const req = [...needed];
 		const reason = req.includes("ffmpeg")

@@ -5,7 +5,7 @@
 
 import { applyMaxHeightToFormat, applyMaxHeightToSort } from "./format.ts";
 import type { JobOverrides, SeriesInfo } from "./jobs.ts";
-import type { Container, Preset } from "./presets.ts";
+import { canCut, type Container, type Preset } from "./presets.ts";
 import { forbiddenArgs, splitArgs } from "./shellwords.ts";
 import { sectionArg } from "./timecode.ts";
 import { fileNameToTemplate, sanitizeFileName } from "./filenames.ts";
@@ -208,7 +208,6 @@ export function buildDownloadArgs(input: BuildInput): string[] {
 			if (preset.formatSort) a.push("-S", height ? applyMaxHeightToSort(preset.formatSort, height) : preset.formatSort);
 			else if (height && !fmt) a.push("-S", `res:${height}`);
 			if (container) a.push("--merge-output-format", container);
-			if (preset.kind === "clip" && o.clip) a.push("--download-sections", sectionArg(o.clip.start, o.clip.end), "--force-keyframes-at-cuts");
 			if (input.subtitles.enabled || o.subtitles) {
 				if (o.subtitles !== false) a.push(...subtitleArgs(input.subtitles));
 			}
@@ -218,7 +217,6 @@ export function buildDownloadArgs(input: BuildInput): string[] {
 		case "gif": {
 			const fmt = preset.format || "bv/b";
 			a.push("-f", height ? applyMaxHeightToFormat(fmt, height) : fmt);
-			if (o.clip) a.push("--download-sections", sectionArg(o.clip.start, o.clip.end), "--force-keyframes-at-cuts");
 			embeddable = false;
 			break;
 		}
@@ -239,6 +237,9 @@ export function buildDownloadArgs(input: BuildInput): string[] {
 			embeddable = false;
 			break;
 	}
+
+	// Exact cuts. Audio needs --force-keyframes-at-cuts too: without it yt-dlp leaves a file ffmpeg can't convert.
+	if (o.clip && canCut(preset.kind)) a.push("--download-sections", sectionArg(o.clip.start, o.clip.end), "--force-keyframes-at-cuts");
 
 	if (embeddable && preset.kind !== "gif") {
 		if (d.embedMetadata) a.push("--embed-metadata");

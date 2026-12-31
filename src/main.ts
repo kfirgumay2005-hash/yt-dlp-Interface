@@ -1,9 +1,10 @@
+import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { FileSystemAdapter, Plugin, debounce, type WorkspaceLeaf } from "obsidian";
+import { FileSystemAdapter, Plugin, debounce, normalizePath, type WorkspaceLeaf } from "obsidian";
 import type { DownloadOptions, NetworkOptions, SubtitleOptions } from "./core/args.ts";
 import { VIEW_TYPE_YTDLP } from "./core/constants.ts";
-import { resolveFolder, type PluginFolderKey } from "./core/folders.ts";
+import { isSameOrInside, localFolder, portableFolder, resolveFolder, type HomeContext, type PluginFolderKey } from "./core/folders.ts";
 import { log } from "./core/log.ts";
 import { DEFAULT_SETTINGS, loadPersisted, type PersistedData, type PluginState, type SettingKey, type YtDlpSettings } from "./core/settings.ts";
 import type { ToolId } from "./core/toolCandidates.ts";
@@ -23,6 +24,8 @@ import { SearchTab } from "./ui/view/searchTab.ts";
 import { LibraryTab } from "./ui/view/libraryTab.ts";
 import { registerSeriesMode } from "./ui/view/series.ts";
 import { OptionsModal } from "./ui/optionsModal.ts";
+import { ConvertService } from "./convert/convertService.ts";
+import { registerConvertUi } from "./convert/convertUi.ts";
 import { DownloadService } from "./download/service.ts";
 import type { CategoryId } from "./settings/categories.ts";
 import { YtDlpSettingTab } from "./settings/settingTab.ts";
@@ -35,6 +38,7 @@ import { SetupModal } from "./ui/setupModal.ts";
 import { DownloadStatus } from "./ui/statusBar.ts";
 import { registerUpdateBanner } from "./ui/view/banners.ts";
 import { defaultForm, DownloadTab, type PanelForm } from "./ui/view/downloadTab.ts";
+import { ConvertTab } from "./ui/view/convertTab.ts";
 import { LogTab } from "./ui/view/logTab.ts";
 import { QueueTab } from "./ui/view/queueTab.ts";
 import { registerTab, YtDlpView, type TabId } from "./ui/view/view.ts";
@@ -59,6 +63,7 @@ function registerCoreTabs(): void {
 	tabsRegistered = true;
 	registerTab("download", (p, v) => new DownloadTab(p, v));
 	registerTab("search", (p) => new SearchTab(p));
+	registerTab("convert", (p) => new ConvertTab(p));
 	registerTab("queue", (p, v) => new QueueTab(p, v));
 	registerTab("library", (p) => new LibraryTab(p));
 	registerTab("log", (p) => new LogTab(p));
@@ -73,6 +78,7 @@ export default class YtDlpPlugin extends Plugin {
 	tools!: ToolManager;
 	toolService!: ToolService;
 	downloads!: DownloadService;
+	converter!: ConvertService;
 	tutorials!: TutorialEngine;
 	settingTab!: YtDlpSettingTab;
 	status!: DownloadStatus;
@@ -97,7 +103,21 @@ export default class YtDlpPlugin extends Plugin {
 
 	/** Absolute path of a plugin-created folder: the setting, or the default when it is empty. */
 	folderPath(key: PluginFolderKey): string {
-		return resolveFolder(this.settings[key], this.defaultFolder(key), { vaultBase: this.vaultBasePath(), homeDir: os.homedir(), p: path });
+		return resolveFolder(this.settings[key], this.defaultFolder(key), { vaultBase: this.vaultBasePath(), ...this.homeContext() });
+	}
+
+	private homeContext(): HomeContext {
+		return { homeDir: os.homedir(), p: path, exists: (f) => fs.existsSync(f) };
+	}
+
+	/** The folder on this computer for an outside-the-vault path that may come from another computer. */
+	localPath(folder: string): string {
+		return localFolder(folder, this.homeContext());
+	}
+
+	/** How to save a folder in the settings so it also works on computers with another user name. */
+	portablePath(folder: string): string {
+		return portableFolder(folder, os.homedir(), path);
 	}
 
 	override async onload(): Promise<void> {
@@ -127,6 +147,7 @@ export default class YtDlpPlugin extends Plugin {
 
 		this.toolService = new ToolService(this);
 		this.downloads = new DownloadService(this);
+		this.converter = new ConvertService(this);
 		this.panelForm = defaultForm(this);
 		this.notes = new NoteIntegration(this);
 		this.library = new LibraryService(this);
@@ -145,6 +166,7 @@ export default class YtDlpPlugin extends Plugin {
 		registerNoteCommands(this);
 		registerMenus(this);
 		registerFillTitles(this);
+		registerConvertUi(this);
 		if (HostsService.supported()) this.hosts = new HostsController(this);
 		registerHostsCommands(this);
 		registerPlayer(this);
@@ -154,6 +176,7 @@ export default class YtDlpPlugin extends Plugin {
 
 	override onunload(): void {
 		this.downloads?.queue.shutdown();
+		this.converter?.cancel();
 		this.tutorials?.suspend();
 	}
 
@@ -277,6 +300,12 @@ export default class YtDlpPlugin extends Plugin {
 	/** "Download with options…" for some links. */
 	openOptions(urls: string[]): void {
 		new OptionsModal(this, { urls }).open();
+	}
+
+	/** Vault path of an absolute path, or null when it is outside the vault. */
+	vaultRelative(file: string): string | null {
+		const base = this.vaultBasePath();
+		return base && isSameOrInside(file, base, path) ? normalizePath(path.relative(base, file)) : null;
 	}
 
 	/** Absolute path of the vault folder on disk. */

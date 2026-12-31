@@ -17,9 +17,9 @@ export interface LibraryItem {
 
 export function kindOfFile(path: string): LibraryItem["kind"] {
 	const ext = path.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] ?? "";
-	if (["mp4", "m4v", "mkv", "webm", "mov", "avi", "ogv"].includes(ext)) return "video";
-	if (["mp3", "m4a", "wav", "flac", "ogg", "opus", "aac", "alac"].includes(ext)) return "audio";
-	if (["gif", "jpg", "jpeg", "png", "webp", "avif"].includes(ext)) return "image";
+	if (["mp4", "m4v", "mkv", "webm", "mov", "avi", "ogv", "wmv", "ts"].includes(ext)) return "video";
+	if (["mp3", "m4a", "wav", "flac", "ogg", "opus", "aac", "alac", "aiff", "wma"].includes(ext)) return "audio";
+	if (["gif", "jpg", "jpeg", "png", "webp", "avif", "bmp", "tiff"].includes(ext)) return "image";
 	if (["srt", "vtt", "ass", "lrc", "txt"].includes(ext)) return "text";
 	return "other";
 }

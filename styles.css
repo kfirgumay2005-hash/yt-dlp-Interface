@@ -2212,3 +2212,32 @@ input.ytdlp-player-volume {
 	align-items: center;
 	padding: 2px 8px;
 }
+
+/* ------------------------------------------------------------ convert */
+
+.ytdlp-convert-add {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-bottom: 10px;
+}
+
+.ytdlp-convert-add button {
+	flex: 1 1 140px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+}
+
+.ytdlp-convert-list {
+	margin-bottom: 12px;
+}
+
+.ytdlp-convert-target {
+	grid-column: 1 / -1;
+}
+
+.ytdlp-set-default {
+	align-self: flex-start;
+}

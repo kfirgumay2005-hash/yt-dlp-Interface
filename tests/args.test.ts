@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { buildDownloadArgs, buildInfoArgs, networkArgs, outputTemplate, seriesTemplate, type BuildInput } from "../src/core/args.ts";
 import { applyMaxHeightToFormat, applyMaxHeightToSort, countFormatParts } from "../src/core/format.ts";
 import { builtinPreset, type Preset } from "../src/core/presets.ts";
+import { parseRange } from "../src/core/timecode.ts";
 
 const URL = "https://www.youtube.com/watch?v=BDXhn8ta3Vo";
 
@@ -171,4 +172,26 @@ test("format helpers", () => {
 	assert.equal(applyMaxHeightToSort("vcodec:h264", 720), "res:720,vcodec:h264");
 	assert.equal(countFormatParts("137+140"), 2);
 	assert.equal(countFormatParts("18"), 1);
+});
+
+test("every video and audio preset can be cut; subtitles and thumbnails can't", () => {
+	for (const id of ["mp3", "m4a", "opus", "ogg", "flac", "wav", "mp4-h264", "best", "clip", "gif"]) {
+		const a = buildDownloadArgs(input(id, { overrides: { clip: { start: 8, end: 12 } } }));
+		assert.equal(opt(a, "--download-sections"), "*00:00:08-00:00:12", id);
+		assert.ok(a.includes("--force-keyframes-at-cuts"), id);
+	}
+	assert.equal(opt(buildDownloadArgs(input("mp3", { overrides: { clip: { start: 8, end: null } } })), "--download-sections"), "*00:00:08-inf");
+	for (const id of ["subtitles", "thumbnail"]) assert.ok(!buildDownloadArgs(input(id, { overrides: { clip: { start: 8, end: 12 } } })).includes("--download-sections"), id);
+	assert.ok(!buildDownloadArgs(input("mp3")).includes("--download-sections"));
+});
+
+test("typed time ranges", () => {
+	assert.deepEqual(parseRange("", ""), { range: null });
+	assert.deepEqual(parseRange("0", ""), { range: null });
+	assert.deepEqual(parseRange("0:08", "0:12"), { range: { start: 8, end: 12 } });
+	assert.deepEqual(parseRange("", "12"), { range: { start: 0, end: 12 } });
+	assert.deepEqual(parseRange("1:00", ""), { range: { start: 60, end: null } });
+	assert.ok(parseRange("12", "8").error);
+	assert.ok(parseRange("abc", "").error);
+	assert.ok(parseRange("", "abc").error);
 });

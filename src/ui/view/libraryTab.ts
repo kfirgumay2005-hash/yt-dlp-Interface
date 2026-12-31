@@ -5,6 +5,8 @@
 
 import * as path from "node:path";
 import { MarkdownView, Menu, Notice, setIcon, TFile } from "obsidian";
+import { mediaKind } from "../../core/convert.ts";
+import { openConverter } from "../../convert/convertUi.ts";
 import { filterLibrary, type LibraryItem } from "../../core/library.ts";
 import { formatDuration } from "../../core/timecode.ts";
 import { formatBytes } from "../../tools/download.ts";
@@ -138,6 +140,7 @@ export class LibraryTab implements PanelTab {
 			);
 		}
 		m.addItem((i) => i.setTitle("Show in system explorer").setIcon("folder-open").onClick(() => showItemInFolder(this.absolute(it))));
+		if (mediaKind(it.path)) m.addItem((i) => i.setTitle("Convert or cut…").setIcon("file-cog").onClick(() => void openConverter(this.plugin, [this.absolute(it)])));
 		if (it.url) m.addItem((i) => i.setTitle("Open source").setIcon("external-link").onClick(() => window.open(it.url)));
 		m.addSeparator();
 		m.addItem((i) =>
