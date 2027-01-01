@@ -234,6 +234,8 @@ export function convertArgs(input: string, output: string, o: ConvertOptions): s
 		if (range.start > 0) time.push("-ss", String(range.start));
 		if (range.end !== null && !isStill(target)) time.push("-t", String(Math.round((range.end - range.start) * 1000) / 1000));
 	}
+	// The length again, for the output: an input -t doesn't cut chapters, and in MP4 they'd make the file look longer.
+	const length = time.includes("-t") ? time.slice(-2) : [];
 	const progress = ["-progress", "pipe:1", "-nostats"];
 	const head = ["-hide_banner", "-nostdin", "-y", ...progress, ...time, "-i", input];
 	const faststart = ["mp4", "mov", "m4a"].includes(target.ext) ? ["-movflags", "+faststart"] : [];
@@ -265,7 +267,7 @@ export function convertArgs(input: string, output: string, o: ConvertOptions): s
 	if (target.kind === "audio") {
 		const audio = copies(COPY_AUDIO, info?.audioCodec) ? ["-c:a", "copy"] : audioEncoder(target.id, quality, info?.audioChannels ?? 0);
 		const cover = info?.coverIndex != null && ["mp3", "m4a", "alac", "flac"].includes(target.id) ? ["-map", `0:${info.coverIndex}`, "-c:v", "copy", "-disposition:v:0", "attached_pic"] : [];
-		return [...head, "-map", "0:a:0", ...cover, ...audio, ...(target.id === "mp3" ? ["-id3v2_version", "3"] : []), ...faststart, output];
+		return [...head, "-map", "0:a:0", ...cover, ...audio, ...(target.id === "mp3" ? ["-id3v2_version", "3"] : []), ...length, ...faststart, output];
 	}
 
 	const audio = copies(COPY_AUDIO, info?.audioCodec) ? ["-c:a", "copy"] : audioEncoder(target.id, quality, info?.audioChannels ?? 0);
@@ -277,7 +279,7 @@ export function convertArgs(input: string, output: string, o: ConvertOptions): s
 				? `[0:${info.coverIndex}]scale=1280:720:force_original_aspect_ratio=decrease[c];[1:v][c]overlay=(W-w)/2:(H-h)/2:eof_action=repeat,format=yuv420p[v]`
 				: "[1:v]format=yuv420p[v]";
 		const total = info?.duration ? Math.min(info.duration, range?.end ?? Infinity) - (range?.start ?? 0) : null;
-		const stop = total !== null && total > 0 ? ["-t", String(Math.round(total * 1000) / 1000)] : ["-shortest"];
+		const stop = total !== null && total > 0 ? ["-t", String(Math.round(total * 1000) / 1000)] : ["-shortest", ...length];
 		return [...head, ...canvas, "-filter_complex", picture, "-map", "[v]", "-map", "0:a:0", ...videoEncoder(target.id, quality), ...audio, ...stop, ...faststart, output];
 	}
 	const copyVideo = copies(COPY_VIDEO, info?.videoCodec);
@@ -285,7 +287,7 @@ export function convertArgs(input: string, output: string, o: ConvertOptions): s
 		? ["-c:v", "copy", ...(info?.videoCodec === "hevc" && (target.id === "mp4" || target.id === "mov") ? ["-tag:v", "hvc1"] : [])]
 		: ["-vf", EVEN, ...videoEncoder(target.id, quality)];
 	// "V" is video without cover art.
-	return [...head, "-map", "0:V:0", "-map", "0:a:0?", ...subtitleArgs(target.id, info, !!range), ...video, ...audio, ...faststart, output];
+	return [...head, "-map", "0:V:0", "-map", "0:a:0?", ...subtitleArgs(target.id, info, !!range), ...video, ...audio, ...length, ...faststart, output];
 }
 
 /** Seconds written so far, from a line of ffmpeg's -progress output. */

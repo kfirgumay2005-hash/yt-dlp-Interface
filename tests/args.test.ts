@@ -95,6 +95,18 @@ test("clip: sections + keyframes, like the known-working command", () => {
 	assert.equal(opt(a, "-f"), "bv[height<=720]+ba/b[height<=720]");
 });
 
+test("chapters: never in a cut file, and off means off", () => {
+	const clip = { start: 8, end: 12 };
+	const chapters = (id: string, overrides: object, embedChapters = true) =>
+		buildDownloadArgs(input(id, { overrides, download: { ...input("x").download, embedMetadata: true, embedChapters } })).filter((x) => /embed-chapters$/.test(x));
+	for (const id of ["mp4-h264", "best", "clip", "m4a", "mp3"]) {
+		assert.deepEqual(chapters(id, { clip }), ["--no-embed-chapters"], id);
+		assert.deepEqual(chapters(id, {}), ["--embed-chapters"], id);
+		// --embed-metadata alone would still add them.
+		assert.deepEqual(chapters(id, {}, false), ["--no-embed-chapters"], id);
+	}
+});
+
 test("gif: video only, no embedding", () => {
 	const a = buildDownloadArgs(input("gif", { overrides: { clip: { start: 1, end: 3.5 } } }));
 	assert.equal(opt(a, "-f"), "bv[height<=720]/b[height<=720]");

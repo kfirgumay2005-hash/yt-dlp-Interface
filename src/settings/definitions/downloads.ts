@@ -89,7 +89,7 @@ export const downloadSettings: SettingDef[] = [
 	toggle("embedChapters", {
 		category: "downloads",
 		name: "Embed chapters",
-		desc: "Keep the video's chapters so players can jump between them.",
+		desc: "Keep the video's chapters so players can jump between them. Cut downloads are saved without chapters.",
 		keywords: ["chapters", "sections", "markers"],
 	}),
 	text("outputTemplate", {

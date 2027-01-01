@@ -241,9 +241,12 @@ export function buildDownloadArgs(input: BuildInput): string[] {
 	// Exact cuts. Audio needs --force-keyframes-at-cuts too: without it yt-dlp leaves a file ffmpeg can't convert.
 	if (o.clip && canCut(preset.kind)) a.push("--download-sections", sectionArg(o.clip.start, o.clip.end), "--force-keyframes-at-cuts");
 
+	// yt-dlp writes the whole video's chapters into a cut file. In MP4 they are a track of their own, so players
+	// show the full length and get stuck after the cut. --embed-metadata adds chapters too unless told not to.
+	const embedChapters = d.embedChapters && !o.clip;
 	if (embeddable && preset.kind !== "gif") {
 		if (d.embedMetadata) a.push("--embed-metadata");
-		if (d.embedChapters && audioFormat !== "wav") a.push("--embed-chapters");
+		a.push(embedChapters ? "--embed-chapters" : "--no-embed-chapters");
 		if (d.embedThumbnail) a.push("--embed-thumbnail");
 	} else if (d.embedMetadata && preset.kind === "audio" && audioFormat !== "wav") {
 		a.push("--embed-metadata");

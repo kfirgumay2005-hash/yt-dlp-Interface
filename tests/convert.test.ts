@@ -44,6 +44,9 @@ test("compatible streams are copied only for a whole file at best quality", () =
 	assert.equal(opt(cut, "-ss"), "5");
 	assert.equal(opt(cut, "-t"), "7.5");
 	assert.ok(cut.indexOf("-ss") < cut.indexOf("-i"));
+	// Also on the output, or the chapters after the cut stay in the file.
+	assert.ok(cut.lastIndexOf("-t") > cut.indexOf("-i"));
+	assert.equal(cut[cut.lastIndexOf("-t") + 1], "7.5");
 	const open = convertArgs("a.mp3", "a.mp3", opts("mp3", { range: { start: 5, end: null } }));
 	assert.ok(open.includes("-ss") && !open.includes("-t"));
 });

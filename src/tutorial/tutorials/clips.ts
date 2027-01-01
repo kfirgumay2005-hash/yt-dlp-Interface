@@ -7,7 +7,7 @@ function presetSelect(): HTMLSelectElement | null {
 export const clipsTutorial: TutorialDef = {
 	id: "clips",
 	title: "Clips and GIFs",
-	version: 2,
+	version: 3,
 	description: "Download just a part of a video or a song, or turn it into an animated GIF.",
 	steps: [
 		{
@@ -34,7 +34,7 @@ export const clipsTutorial: TutorialDef = {
 		},
 		{
 			title: "Cut MP3 and everything else",
-			body: "Every video and audio preset (MP3, M4A, WAV, MP4…) has the same two fields, “Cut from” and “Cut to”. Leave one empty for the beginning or the end, or both to download everything.",
+			body: "Every video and audio preset (MP3, M4A, WAV, MP4…) has the same two fields, “Cut from” and “Cut to”. Leave one empty for the beginning or the end, or both to download everything. A cut file has only the length you chose, and is saved without the video's chapters.",
 			target: '.ytdlp-view [data-ytdlp-clip-fields="true"]',
 		},
 		{
